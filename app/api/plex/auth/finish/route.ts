@@ -1,4 +1,3 @@
-import { createCipheriv, createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -6,12 +5,6 @@ export const runtime = "nodejs";
 const PROJECT_ID = "ai-free-movies";
 const FIREBASE_API_KEY = "AIzaSyAmGWWYvP4-uq5Ia5llJ-j2q0vqQB-Ieqw";
 const CLIENT_ID = "ai-free-movies-plex";
-
-function encryptionKey() {
-  const secret = process.env.PLEX_CONFIG_SECRET;
-  if (!secret || secret.length < 32) throw new Error("PLEX_CONFIG_SECRET est manquant ou trop court.");
-  return createHash("sha256").update(secret).digest();
-}
 
 async function requireAdmin(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
@@ -32,13 +25,6 @@ async function requireAdmin(request: NextRequest) {
   const admin = await adminResponse.json();
   if (admin.fields?.active?.booleanValue !== true) throw new Error("Ce compte n'est pas administrateur.");
   return { uid, idToken };
-}
-
-function encryptToken(token: string) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
-  return { encryptedToken: encrypted.toString("base64"), iv: iv.toString("base64"), authTag: cipher.getAuthTag().toString("base64") };
 }
 
 export async function POST(request: NextRequest) {
@@ -91,16 +77,13 @@ export async function POST(request: NextRequest) {
     }
     if (!connected) throw new Error("Compte Plex autorisé, mais aucune connexion HTTPS directe au serveur n'a répondu. Vérifie l'accès à distance et réessaie.");
 
-    const encrypted = encryptToken(pin.authToken);
     const documentUrl = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents/integrations/plex";
     const save = await fetch(documentUrl, {
       method: "PATCH",
       headers: { Authorization: "Bearer " + idToken, "Content-Type": "application/json" },
       body: JSON.stringify({ fields: {
         serverUrl: { stringValue: connected.serverUrl },
-        encryptedToken: { stringValue: encrypted.encryptedToken },
-        iv: { stringValue: encrypted.iv },
-        authTag: { stringValue: encrypted.authTag },
+        plexToken: { stringValue: pin.authToken },
         machineIdentifier: { stringValue: connected.machineIdentifier },
         serverName: { stringValue: connected.serverName },
         connectedBy: { stringValue: uid },
