@@ -149,18 +149,7 @@ export default function PlexAdminPage() {
         )}
       </section>
 
-      <form onSubmit={saveConnection} style={s.card}>
-        <div style={s.cardTitle}><PlugZap size={20}/><h2>Informations du serveur</h2></div>
-        <label style={s.label}>Adresse HTTPS du serveur Plex
-          <input style={s.input} type="url" required value={serverUrl} onChange={e => setServerUrl(e.target.value)} placeholder="https://ton-serveur.plex.direct:32400"/>
-          <small style={s.help}>L’adresse doit être accessible depuis Internet. N’utilise pas http://127.0.0.1:32400 : Vercel ne peut pas accéder à ton ordinateur avec cette adresse locale.</small>
-        </label>
-        <label style={s.label}>Plex Token
-          <input style={s.input} type="password" required value={plexToken} onChange={e => setPlexToken(e.target.value)} placeholder="Colle ton token Plex ici"/>
-          <small style={s.help}>Le token est envoyé directement à notre serveur, puis enregistré chiffré. Il n’est jamais affiché dans la page après l’enregistrement. Ne le partage pas dans une conversation.</small>
-        </label>
-        <button style={s.primary} type="submit" disabled={busy}><Save size={16}/>{busy ? "Vérification et enregistrement..." : "Tester et enregistrer Plex"}</button>
-      </form>
+
 
       <aside style={s.note}><strong>Connexion sécurisée</strong><p>Après ton autorisation, le serveur récupère automatiquement les connexions annoncées par Plex et enregistre le token chiffré. La connexion nécessite que ton serveur Plex soit allumé et accessible depuis Internet.</p></aside>
     </section>
