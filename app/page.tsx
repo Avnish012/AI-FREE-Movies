@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { onAuthStateChanged, sendPasswordResetEmail, signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import Link from "next/link";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
@@ -97,6 +97,14 @@ export default function Home() {
   }), []);
   const [profileBio, setProfileBio] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
+  const [securityNotice, setSecurityNotice] = useState("");
+  const [securityBusy, setSecurityBusy] = useState(false);
+  const [currentDevice, setCurrentDevice] = useState("Appareil actuel");
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    const device = /Android/i.test(ua) ? "Téléphone ou tablette Android" : /iPhone|iPad/i.test(ua) ? "Appareil Apple" : /Windows/i.test(ua) ? "Ordinateur Windows" : /Macintosh/i.test(ua) ? "Ordinateur Mac" : "Navigateur web";
+    setCurrentDevice(device);
+  }, []);
   const profileInitial = profileName.trim().charAt(0).toUpperCase() || "A";
   const [settingsCategory, setSettingsCategory] = useState("Lecture");
   const [videoQuality, setVideoQuality] = useState("Automatique");
@@ -114,6 +122,24 @@ export default function Home() {
     (genre === "Tous" || f.category === genre) &&
     f.title.toLowerCase().includes(search.toLowerCase())
   );
+
+  const handlePasswordReset = async () => {
+    const email = auth.currentUser?.email;
+    if (!email) {
+      setSecurityNotice("Aucune adresse e-mail n’est associée à ce compte.");
+      return;
+    }
+    setSecurityBusy(true);
+    setSecurityNotice("");
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setSecurityNotice("Un e-mail de réinitialisation a été envoyé à " + email + ". Vérifiez aussi vos courriers indésirables.");
+    } catch (error) {
+      setSecurityNotice(error instanceof Error ? "Impossible d’envoyer l’e-mail : " + error.message : "L’envoi a échoué. Réessayez.");
+    } finally {
+      setSecurityBusy(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -168,7 +194,7 @@ export default function Home() {
                 <button onClick={() => setProfileNotice("L’historique sera disponible lorsque le suivi de lecture sera installé.")}><History size={17}/><span>{ui("Historique de visionnage", "Watch History")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>{ui("Gérer les profils", "Manage Profiles")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("La qualité vidéo et les sous-titres seront configurables lorsque la lecture Plex sera active.")}><Languages size={17}/><span>{ui("Langue et qualité vidéo", "Language and video quality")}</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("La gestion des appareils et la sécurité nécessitent un compte connecté.")}><ShieldCheck size={17}/><span>{ui("Sécurité et appareils", "Security and devices")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Paramètres"); setSettingsCategory("Compte et sécurité"); setProfileOpen(false); setProfileNotice(""); setSecurityNotice(""); }}><ShieldCheck size={17}/><span>{ui("Sécurité et appareils", "Security and devices")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Le centre d’aide sera ajouté prochainement.")}><CircleHelp size={17}/><span>{ui("Aide et support", "Help and Support")}</span><ChevronDown size={14}/></button>
               </div>
               {profileNotice && <p className="profile-menu-notice">{profileNotice}</p>}
@@ -245,8 +271,13 @@ export default function Home() {
                 <p className="settings-note">Les notifications push nécessiteront une configuration supplémentaire.</p>
               </>}
               {settingsCategory === "Compte et sécurité" && <>
-                <div className="settings-panel-title"><div><h2>Compte et sécurité</h2><p>Les outils de compte seront activés avec le système d’authentification.</p></div><ShieldCheck size={23} /></div>
-                <div className="settings-info-card"><strong>Mode démonstration</strong><span>Aucun compte utilisateur ni mot de passe n’est encore configuré. La gestion des profils, des appareils et des sessions sera ajoutée avec l’authentification.</span></div>
+                <div className="settings-panel-title"><div><h2>Sécurité et appareils</h2><p>Consultez votre session et protégez l’accès à votre compte.</p></div><ShieldCheck size={23} /></div>
+                <div className="settings-info-card"><strong><span className="settings-status-dot" /> Compte connecté</strong><span>Adresse e-mail : {auth.currentUser?.email || profileEmail || "Non disponible"}</span><span>Nom du compte : {auth.currentUser?.displayName || profileName}</span></div>
+                <div className="setting-row"><span><strong>Appareil utilisé maintenant</strong><small>{currentDevice} · Session actuellement ouverte dans ce navigateur.</small></span><span className="setting-value">Actif</span></div>
+                <div className="setting-row"><span><strong>Dernière connexion connue</strong><small>{auth.currentUser?.metadata.lastSignInTime ? new Date(auth.currentUser.metadata.lastSignInTime).toLocaleString("fr-FR") : "Information indisponible"}</small></span></div>
+                <div className="settings-info-card"><strong>Mot de passe</strong><span>Recevez un lien sécurisé pour choisir un nouveau mot de passe. Le lien sera envoyé à l’adresse e-mail de votre compte.</span><button className="primary-button" onClick={handlePasswordReset} disabled={securityBusy}>{securityBusy ? "Envoi en cours..." : "Envoyer un lien de réinitialisation"}</button></div>
+                <div className="settings-info-card"><strong>Autres appareils</strong><span>Firebase ne fournit pas à cette interface la liste des autres appareils connectés ni leur déconnexion individuelle. Pour le moment, vous pouvez fermer la session de cet appareil avec le bouton ci-dessous.</span><button className="profile-logout" onClick={handleLogout}><LogOut size={16}/><span>Déconnecter cet appareil</span></button></div>
+                {securityNotice && <p className="settings-note" role="status">{securityNotice}</p>}
               </>}
               {settingsCategory === "Plex et bibliothèque" && <>
                 <div className="settings-panel-title"><div><h2>Plex et bibliothèque</h2><p>État actuel de la connexion à votre serveur multimédia.</p></div><Database size={23} /></div>
