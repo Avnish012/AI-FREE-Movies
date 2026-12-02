@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
     const { serverUrl, token } = await getPlexConfig(idToken);
     const showKey = request.nextUrl.searchParams.get("show");
     if (showKey) {
-      if (!/^\\d+$/.test(showKey)) throw new Error("Identifiant de série invalide.");
+      if (!/^\d+$/.test(showKey)) throw new Error("Identifiant de série invalide.");
       const seasonsResponse = await plexFetch(serverUrl, token, `/library/metadata/${encodeURIComponent(showKey)}/children`);
       const seasonsData = await seasonsResponse.json();
       const rawSeasons = seasonsData.MediaContainer?.Metadata || [];
