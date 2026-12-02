@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, LoaderCircle, LockKeyhole, PlugZap, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LoaderCircle, LockKeyhole, PlugZap, RefreshCw, ShieldCheck } from "lucide-react";
 
 type PlexStatus = { connected: boolean; serverUrl?: string; machineIdentifier?: string; error?: string };
 
@@ -12,8 +12,6 @@ export default function PlexAdminPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [serverUrl, setServerUrl] = useState("");
-  const [plexToken, setPlexToken] = useState("");
   const [status, setStatus] = useState<PlexStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -27,16 +25,12 @@ export default function PlexAdminPage() {
     setAuthReady(true);
   }), []);
 
-  async function requestApi(method: "GET" | "POST") {
+  async function requestApi() {
     if (!user) throw new Error("Connecte-toi à ton compte administrateur.");
     const idToken = await user.getIdToken();
     const response = await fetch("/api/plex/connect", {
-      method,
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
-      },
-      ...(method === "POST" ? { body: JSON.stringify({ serverUrl, plexToken }) } : {}),
+      method: "GET",
+      headers: { Authorization: `Bearer ${idToken}` },
       cache: "no-store",
     });
     const data = await response.json();
@@ -92,22 +86,10 @@ export default function PlexAdminPage() {
   async function checkConnection() {
     setBusy(true); setError(""); setMessage("");
     try {
-      const data = await requestApi("GET") as PlexStatus;
+      const data = await requestApi() as PlexStatus;
       setStatus(data);
       if (data.connected) setMessage("La connexion Plex enregistrée fonctionne.");
     } catch (err) { setError(err instanceof Error ? err.message : "Vérification impossible."); }
-    finally { setBusy(false); }
-  }
-
-  async function saveConnection(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true); setError(""); setMessage(""); setStatus(null);
-    try {
-      const data = await requestApi("POST");
-      setPlexToken("");
-      setStatus({ connected: true, serverUrl, machineIdentifier: data.machineIdentifier });
-      setMessage(data.message || "Plex est connecté.");
-    } catch (err) { setError(err instanceof Error ? err.message : "Connexion impossible."); }
     finally { setBusy(false); }
   }
 
@@ -168,8 +150,6 @@ const s: Record<string, React.CSSProperties> = {
   intro:{color:"#9da6b5",fontSize:13,lineHeight:1.7,maxWidth:620},
   card:{display:"flex",flexDirection:"column",gap:20,marginTop:28,padding:24,border:"1px solid #ffffff1c",borderRadius:12,background:"#111722"},
   cardTitle:{display:"flex",alignItems:"center",gap:10,color:"#f5f6fa"},
-  label:{display:"flex",flexDirection:"column",gap:9,color:"#d8dce5",fontSize:12,fontWeight:700},
-  input:{width:"100%",boxSizing:"border-box",padding:"13px 14px",border:"1px solid #ffffff25",borderRadius:7,background:"#0b1019",color:"#fff",fontSize:13,outline:"none"},
   help:{color:"#929cac",fontSize:11,lineHeight:1.6,fontWeight:400},
   primary:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,width:"fit-content",padding:"12px 16px",border:0,borderRadius:7,background:"#e50925",color:"#fff",fontWeight:700},
   connected:{display:"flex",alignItems:"center",gap:12,marginTop:22,padding:15,border:"1px solid #2f875b",borderRadius:9,background:"#10251b",color:"#a4e5bb"},
