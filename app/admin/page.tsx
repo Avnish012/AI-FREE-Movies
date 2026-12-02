@@ -41,11 +41,14 @@ export default function AdminPage() {
     if (!current) { setIsAdmin(false); setChecking(false); return; }
     setChecking(true);
     try {
-      const adminDoc = await getDoc(doc(db, "admins", current.uid));
-      setIsAdmin(adminDoc.exists() && adminDoc.data().active !== false);
-    } catch {
+      const adminDoc = await Promise.race([
+        getDoc(doc(db, "admins", current.uid)),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("La vérification Firebase prend trop de temps. Vérifie ta connexion et les règles Firestore.")), 10000)),
+      ]);
+      setIsAdmin(adminDoc.exists() && adminDoc.data().active === true);
+    } catch (err) {
       setIsAdmin(false);
-      setError("Impossible de vérifier les droits administrateur. Vérifie la configuration Firestore.");
+      setError(err instanceof Error ? err.message : "Impossible de vérifier les droits administrateur.");
     } finally { setChecking(false); }
   }), []);
 
@@ -104,7 +107,7 @@ export default function AdminPage() {
 
   if (!authReady || checking) return <main style={styles.center}><LoaderCircle className="auth-spinner" /> Vérification des accès...</main>;
   if (!user) return <main style={styles.center}><ShieldCheck size={38} /><h1>Administration protégée</h1><p>Connecte-toi avec ton compte AI FREE Movies.</p><button style={styles.primary} onClick={() => router.push("/login")}>Se connecter</button></main>;
-  if (!isAdmin) return <main style={styles.center}><ShieldCheck size={42} /><h1>Accès réservé à l’administrateur</h1><p>Ce compte n’a pas les autorisations nécessaires.</p><p style={{ color: "#8791a3", fontSize: 12 }}>Compte connecté : {user.email}</p><button style={styles.secondary} onClick={() => router.push("/")}>Retour au catalogue</button></main>;
+  if (!isAdmin) return <main style={styles.center}><ShieldCheck size={42} /><h1>Accès réservé à l’administrateur</h1><p>Ce compte n’a pas les autorisations nécessaires.</p>{error && <p style={styles.error}>{error}</p>}<p style={{ color: "#8791a3", fontSize: 12 }}>Compte connecté : {user.email}</p><button style={styles.secondary} onClick={() => router.push("/")}>Retour au catalogue</button></main>;
 
   return <main style={styles.page}>
     <header style={styles.header}>
