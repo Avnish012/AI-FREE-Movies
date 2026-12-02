@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize, Minimize, Pause, Play, Volume2, VolumeX, SkipBack, SkipForward, Captions, Languages } from "lucide-react";
+import { ArrowLeft, Maximize, Minimize, Pause, Play, Volume2, VolumeX, SkipBack, SkipForward, Captions, Languages } from "lucide-react";
 
 type SubtitleTrack = { src: string; label: string; lang: string; isDefault?: boolean };
 type VideoPlayerProps = {
   title: string;
   src: string | null;
   subtitles?: SubtitleTrack[];
+  onClose?: () => void;
 };
 
 type AudioTrackLike = { id: string; label?: string; language?: string; enabled: boolean };
@@ -18,7 +19,7 @@ type AudioTrackListLike = {
   removeEventListener?: (name: string, callback: () => void) => void;
 };
 
-export default function VideoPlayer({ title, src, subtitles = [] }: VideoPlayerProps) {
+export default function VideoPlayer({ title, src, subtitles = [], onClose }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -109,13 +110,21 @@ export default function VideoPlayer({ title, src, subtitles = [] }: VideoPlayerP
   };
 
   return (
-    <section className="af-player" ref={frameRef} aria-label={"Lecteur vidéo : " + title}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 10000, width: "100vw", height: "100dvh", background: "#05070b", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <header style={{ flex: "0 0 auto", minHeight: 58, display: "flex", alignItems: "center", gap: 14, padding: "10px 18px", color: "#fff", background: "#0b0e15", borderBottom: "1px solid #ffffff1c" }}>
+        <button type="button" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); onClose?.(); }} aria-label="Retour aux détails" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 13px", border: "1px solid #ffffff35", borderRadius: 8, background: "#ffffff12", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
+          <ArrowLeft size={19} /> Retour
+        </button>
+        <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</strong>
+      </header>
+      <section className="af-player" ref={frameRef} aria-label={"Lecteur vidéo : " + title} style={{ flex: "1 1 auto", minHeight: 0, width: "100%", height: "calc(100% - 58px)", display: "flex", flexDirection: "column", justifyContent: "center", background: "#05070b", borderRadius: 0 }}>
       {src ? (
         <video
           ref={videoRef}
           className="af-player-video"
           src={src}
           playsInline
+          style={{ width: "100%", height: "100%", minHeight: 0, objectFit: "contain", flex: "1 1 auto" }}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
@@ -172,6 +181,7 @@ export default function VideoPlayer({ title, src, subtitles = [] }: VideoPlayerP
           </div>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
   );
 }
