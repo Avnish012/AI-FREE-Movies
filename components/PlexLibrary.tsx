@@ -67,6 +67,7 @@ type PlexItem = {
   summary: string;
   genres: string[];
   thumb: string;
+  art: string;
   duration: number | null;
   rating: number | null;
   childCount: number;
@@ -272,7 +273,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
                 </div>
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(220px,1fr)", gap: 30, padding: "26px clamp(20px,5vw,58px) 36px" }}>
+            <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(220px,1fr)", gap: 30, padding: "26px clamp(20px,5vw,58px) 36px" }}>
               <div>
                 <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Synopsis</h3>
                 <p style={{ margin: 0, color: "#c4cad5", fontSize: 13, lineHeight: 1.85 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
