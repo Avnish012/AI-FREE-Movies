@@ -13,9 +13,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Plex credentials are stored encrypted by the server-side API only.
+    // TEMPORAIRE : accès Plex réservé à l'administrateur pendant les tests. Le token est stocké sans chiffrement.
     match /integrations/{integrationId} {
-      allow read: if signedIn() && integrationId == 'plex';
+      allow read: if isAdmin() && integrationId == 'plex';
       allow write: if isAdmin() && integrationId == 'plex';
     }
 
