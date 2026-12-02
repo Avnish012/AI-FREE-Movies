@@ -66,7 +66,8 @@ export async function GET(request: NextRequest) {
     const { serverUrl, token } = await getPlexConfig(idToken);
     const sectionsResponse = await plexFetch(serverUrl, token, "/library/sections");
     const sectionsData = await sectionsResponse.json();
-    const sections = sectionsData.MediaContainer?.Directory || [];
+    const rawSections = sectionsData.MediaContainer?.Directory || [];
+    const sections = Array.isArray(rawSections) ? rawSections : [rawSections];
     const movies: any[] = [];
     const series: any[] = [];
 
@@ -76,7 +77,8 @@ export async function GET(request: NextRequest) {
       const endpointType = type === "movie" ? 1 : 2;
       const response = await plexFetch(serverUrl, token, `/library/sections/${encodeURIComponent(String(section.key))}/all?type=${endpointType}`);
       const data = await response.json();
-      const entries = data.MediaContainer?.Metadata || [];
+      const rawEntries = data.MediaContainer?.Metadata || [];
+      const entries = Array.isArray(rawEntries) ? rawEntries : [rawEntries];
       const normalized = entries.map((item: any) => ({
         ratingKey: String(item.ratingKey || ""),
         title: String(item.title || "Sans titre"),
