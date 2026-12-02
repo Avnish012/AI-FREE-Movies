@@ -149,7 +149,39 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [playNotice, setPlayNotice] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
+  const [seriesSeasons, setSeriesSeasons] = useState<Array<{ ratingKey: string; index: number; title: string; summary: string; thumb: string; episodes: Array<{ ratingKey: string; index: number; title: string; summary: string; duration: number | null; thumb: string; year: string; rating: number | null }> }>>([]);
+  const [seasonsLoading, setSeasonsLoading] = useState(false);
+  const [seasonsError, setSeasonsError] = useState("");
+  const [activeSeason, setActiveSeason] = useState(0);
   useEffect(() => { setLogoLoaded(false); }, [selected?.ratingKey]);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSeasons() {
+      setSeriesSeasons([]);
+      setActiveSeason(0);
+      setSeasonsError("");
+      if (!selected || selected.type !== "show") return;
+      setSeasonsLoading(true);
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error("Connecte-toi pour afficher les épisodes.");
+        const token = await user.getIdToken();
+        const response = await fetch("/api/plex/library?show=" + encodeURIComponent(selected.ratingKey), {
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Impossible de charger les saisons.");
+        if (!cancelled) setSeriesSeasons(Array.isArray(data.seasons) ? data.seasons : []);
+      } catch (err) {
+        if (!cancelled) setSeasonsError(err instanceof Error ? err.message : "Impossible de charger les saisons.");
+      } finally {
+        if (!cancelled) setSeasonsLoading(false);
+      }
+    }
+    void loadSeasons();
+    return () => { cancelled = true; };
+  }, [selected?.ratingKey, selected?.type]);
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
 
@@ -326,6 +358,35 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
               </div>
             </div>
+            {selected.type === "show" && (
+              <section style={{ padding: "0 clamp(20px,5vw,58px) 34px" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+                  <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Épisodes</h3>
+                  {seriesSeasons.length > 0 && <span style={{ color: "#9da8ba", fontSize: 11 }}>{seriesSeasons[activeSeason]?.episodes.length || 0} épisode(s)</span>}
+                </div>
+                {seasonsLoading ? <p style={{ color: "#aeb7c7", fontSize: 12 }}>Chargement des saisons et des épisodes…</p> :
+                  seasonsError ? <p style={{ color: "#ff9aa8", fontSize: 12 }}>{seasonsError}</p> :
+                  seriesSeasons.length === 0 ? <p style={{ color: "#aeb7c7", fontSize: 12 }}>Aucune saison trouvée dans Plex pour cette série.</p> : <>
+                    <div style={{ display: "flex", gap: 9, overflowX: "auto", paddingBottom: 12, marginBottom: 12 }}>
+                      {seriesSeasons.map((season, index) => <button key={season.ratingKey} type="button" onClick={() => setActiveSeason(index)} style={{ flex: "0 0 auto", padding: "10px 16px", border: activeSeason === index ? "1px solid #f09aa5" : "1px solid #ffffff24", borderRadius: 7, background: activeSeason === index ? "linear-gradient(135deg,#f2a0a8,#df6675)" : "#ffffff0c", color: activeSeason === index ? "#241116" : "#e7eaf0", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{season.title || (season.index === 0 ? "Spécial" : "Saison " + season.index)}</button>)}
+                    </div>
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {(seriesSeasons[activeSeason]?.episodes || []).map(episode => <article key={episode.ratingKey} style={{ display: "grid", gridTemplateColumns: "minmax(72px,128px) minmax(0,1fr)", gap: 14, alignItems: "center", padding: 10, border: "1px solid #ffffff14", borderRadius: 9, background: "#ffffff06" }}>
+                        <div style={{ aspectRatio: "16/9", overflow: "hidden", borderRadius: 6, background: "#202838" }}>
+                          {episode.thumb ? <PlexArtwork path={episode.thumb} title={episode.title} year={episode.year} mediaType="tv" /> : <div style={{ height: "100%", display: "grid", placeItems: "center", color: "#8792a5", fontSize: 22, fontWeight: 800 }}>{episode.index}</div>}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                            <strong style={{ fontSize: 13, color: "#fff" }}>{episode.index}. {episode.title}</strong>
+                            <span style={{ color: "#9da8ba", fontSize: 10 }}>{formatDuration(episode.duration) || "Durée inconnue"}</span>
+                          </div>
+                          <p style={{ margin: "7px 0 0", color: "#b8c0ce", fontSize: 11, lineHeight: 1.6 }}>{episode.summary || "Aucun résumé disponible pour cet épisode."}</p>
+                        </div>
+                      </article>)}
+                    </div>
+                  </>}
+              </section>
+            )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
             <style>{`@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
