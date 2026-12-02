@@ -57,7 +57,7 @@ async function getArtwork(path: string, token: string): Promise<string | null> {
 }
 
 import { auth } from "@/lib/firebase";
-import { Film, Tv, RefreshCw, X, Play, Info, ChevronLeft, ChevronRight } from "lucide-react";
+import { Film, Tv, RefreshCw, X, Play, Info, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 
 type PlexItem = {
   ratingKey: string;
@@ -158,6 +158,17 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const [selected, setSelected] = useState<PlexItem | null>(null);
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [playNotice, setPlayNotice] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem("ai-free-movies-favorites") || "[]"); if (Array.isArray(saved)) setFavoriteIds(saved.filter((id): id is string => typeof id === "string")); } catch { setFavoriteIds([]); }
+  }, []);
+  function toggleFavorite(item: PlexItem) {
+    setFavoriteIds(current => {
+      const next = current.includes(item.ratingKey) ? current.filter(id => id !== item.ratingKey) : [...current, item.ratingKey];
+      try { localStorage.setItem("ai-free-movies-favorites", JSON.stringify(next)); } catch { /* local storage may be unavailable */ }
+      return next;
+    });
+  }
   const [heroIndex, setHeroIndex] = useState(0);
   const [seriesSeasons, setSeriesSeasons] = useState<Array<{ ratingKey: string; index: number; title: string; summary: string; thumb: string; episodes: Array<{ ratingKey: string; index: number; title: string; summary: string; duration: number | null; thumb: string; year: string; rating: number | null }> }>>([]);
   const [seasonsLoading, setSeasonsLoading] = useState(false);
@@ -250,9 +261,9 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         </div>
       </div>
       <div id={"plex-row-" + title.replace(/[^a-z0-9]/gi, "-")} className="plex-horizontal-row" style={{ display: "flex", gap: 16, overflowX: "auto", overflowY: "hidden", paddingBottom: 9, scrollSnapType: "x mandatory" }}>
-        {rowItems.map((item, index) => <button key={item.ratingKey} type="button" onClick={() => { setPlayNotice(false); setSelected(item); }} style={{ flex: "0 0 180px", width: 180, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 9, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-          <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 5} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div>
-          <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{item.year || item.library}</span></div>
+        {rowItems.map((item, index) => <button key={item.ratingKey} type="button" onClick={() => { setPlayNotice(false); setSelected(item); }} style={{ position: "relative", flex: "0 0 180px", width: 180, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 9, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
+          <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 5} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div><span style={{ position: "absolute", top: 9, right: 9, zIndex: 3, width: 34, height: 34, display: "grid", placeItems: "center", border: "1px solid #ffffff55", borderRadius: "50%", background: "#090d16d9", color: favoriteIds.includes(item.ratingKey) ? "#ff526d" : "#fff", boxShadow: "0 3px 12px #0008" }}><Heart size={17} fill={favoriteIds.includes(item.ratingKey) ? "currentColor" : "none"} /></span>
+          <button type="button" aria-label={favoriteIds.includes(item.ratingKey) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={event => { event.stopPropagation(); toggleFavorite(item); }} style={{ position: "absolute", top: 9, right: 9, zIndex: 4, width: 36, height: 36, display: "grid", placeItems: "center", border: "1px solid #ffffff55", borderRadius: "50%", background: "#090d16d9", color: favoriteIds.includes(item.ratingKey) ? "#ff526d" : "#fff", cursor: "pointer", boxShadow: "0 3px 12px #0008" }}><Heart size={18} fill={favoriteIds.includes(item.ratingKey) ? "currentColor" : "none"} /></button><div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{item.year || item.library}</span></div>
         </button>)}
       </div>
     </section>
@@ -316,8 +327,8 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
           </> : layout === "row" ? renderRow(isSports ? "Rediffusions sportives (Plex)" : isMovies ? "Films" : "Séries", items) : <>
             <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(165px,1fr))", gap: 17 }}>{items.map((item, index) => (
-              <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-                <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 8} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div>
+              <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ position: "relative", minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
+                <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 8} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div><button type="button" aria-label={favoriteIds.includes(item.ratingKey) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={event => { event.stopPropagation(); toggleFavorite(item); }} style={{ position: "absolute", top: 9, right: 9, zIndex: 4, width: 36, height: 36, display: "grid", placeItems: "center", border: "1px solid #ffffff55", borderRadius: "50%", background: "#090d16d9", color: favoriteIds.includes(item.ratingKey) ? "#ff526d" : "#fff", cursor: "pointer", boxShadow: "0 3px 12px #0008" }}><Heart size={18} fill={favoriteIds.includes(item.ratingKey) ? "currentColor" : "none"} /></button>
                 <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span></div>
               </button>
             ))}</div>
