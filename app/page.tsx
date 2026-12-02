@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera } from "lucide-react";
+import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
 
 const films = [
   { title: "The Last Horizon", category: "Science-fiction", year: "2026", rating: 4.8, duration: "2 h 08", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=900&q=85", description: "Aux confins de l'espace, une mission inattendue va changer le destin de l'humanité." },
@@ -72,6 +72,13 @@ export default function Home() {
   const [showAllEpisodes, setShowAllEpisodes] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
+  const [settingsCategory, setSettingsCategory] = useState("Lecture");
+  const [videoQuality, setVideoQuality] = useState("Automatique");
+  const [audioLanguage, setAudioLanguage] = useState("Français");
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(true);
+  const [autoplayEnabled, setAutoplayEnabled] = useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [compactMode, setCompactMode] = useState(false);
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
@@ -99,7 +106,7 @@ export default function Home() {
         <button className="brand brand-button" onClick={() => setActive("Accueil")}><span>AI FREE</span><b>MOVIES</b></button>
         <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu"><Menu /></button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-          {["Accueil", "Films", "Séries", "Ma liste"].map(item => (
+          {["Accueil", "Films", "Séries", "Ma liste", "Paramètres"].map(item => (
             <button key={item} className={active === item ? "nav-item active" : "nav-item"} onClick={() => { setActive(item); setMenuOpen(false); }}>{item}</button>
           ))}
         </nav>
@@ -129,7 +136,62 @@ export default function Home() {
         </div>
       </header>
 
-      {active === "Films" ? (
+      {active === "Paramètres" ? (
+        <section className="settings-page">
+          <div className="settings-heading">
+            <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
+            <h1>Paramètres</h1>
+            <p>Personnalisez votre expérience de visionnage.</p>
+          </div>
+          <div className="settings-layout">
+            <aside className="settings-sidebar">
+              {[
+                { name: "Lecture", icon: <PlayCircle size={18} /> },
+                { name: "Langue et sous-titres", icon: <Languages size={18} /> },
+                { name: "Apparence", icon: <Palette size={18} /> },
+                { name: "Notifications", icon: <Bell size={18} /> },
+                { name: "Compte et sécurité", icon: <ShieldCheck size={18} /> },
+                { name: "Plex et bibliothèque", icon: <Database size={18} /> }
+              ].map(item => (
+                <button key={item.name} className={settingsCategory === item.name ? "settings-nav active" : "settings-nav"} onClick={() => setSettingsCategory(item.name)}>
+                  {item.icon}<span>{item.name}</span><ChevronDown size={14} />
+                </button>
+              ))}
+            </aside>
+            <div className="settings-panel">
+              {settingsCategory === "Lecture" && <>
+                <div className="settings-panel-title"><div><h2>Lecture vidéo</h2><p>Choisissez la qualité et le comportement du lecteur.</p></div><PlayCircle size={23} /></div>
+                <label className="setting-row"><span><strong>Qualité vidéo</strong><small>Qualité préférée pour les prochaines lectures.</small></span><select value={videoQuality} onChange={event => setVideoQuality(event.target.value)}><option>Automatique</option><option>Économie de données</option><option>SD</option><option>HD 720p</option><option>Full HD 1080p</option><option>4K</option></select></label>
+                <div className="setting-row"><span><strong>Lecture automatique</strong><small>Lancer automatiquement l’épisode suivant.</small></span><button className={autoplayEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={autoplayEnabled} onClick={() => setAutoplayEnabled(!autoplayEnabled)}><span /></button></div>
+              </>}
+              {settingsCategory === "Langue et sous-titres" && <>
+                <div className="settings-panel-title"><div><h2>Langue et sous-titres</h2><p>Définissez vos préférences audio et de sous-titrage.</p></div><Languages size={23} /></div>
+                <label className="setting-row"><span><strong>Langue audio préférée</strong><small>Langue à privilégier lorsque disponible.</small></span><select value={audioLanguage} onChange={event => setAudioLanguage(event.target.value)}><option>Français</option><option>English</option><option>Créole mauricien</option><option>Automatique</option></select></label>
+                <div className="setting-row"><span><strong>Sous-titres activés</strong><small>Afficher les sous-titres par défaut.</small></span><button className={subtitlesEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={subtitlesEnabled} onClick={() => setSubtitlesEnabled(!subtitlesEnabled)}><span /></button></div>
+              </>}
+              {settingsCategory === "Apparence" && <>
+                <div className="settings-panel-title"><div><h2>Apparence</h2><p>Adaptez l’affichage de votre espace cinéma.</p></div><Palette size={23} /></div>
+                <div className="setting-row"><span><strong>Mode d’affichage</strong><small>Le thème sombre est actuellement utilisé.</small></span><span className="setting-value">Sombre</span></div>
+                <div className="setting-row"><span><strong>Affichage compact</strong><small>Réduire l’espace entre les éléments du catalogue.</small></span><button className={compactMode ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={compactMode} onClick={() => setCompactMode(!compactMode)}><span /></button></div>
+              </>}
+              {settingsCategory === "Notifications" && <>
+                <div className="settings-panel-title"><div><h2>Notifications</h2><p>Gérez les alertes de votre application.</p></div><Bell size={23} /></div>
+                <div className="setting-row"><span><strong>Notifications de l’application</strong><small>Autoriser les alertes et les nouveautés.</small></span><button className={notificationsEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={notificationsEnabled} onClick={() => setNotificationsEnabled(!notificationsEnabled)}><span /></button></div>
+                <p className="settings-note">Les notifications push nécessiteront une configuration supplémentaire.</p>
+              </>}
+              {settingsCategory === "Compte et sécurité" && <>
+                <div className="settings-panel-title"><div><h2>Compte et sécurité</h2><p>Les outils de compte seront activés avec le système d’authentification.</p></div><ShieldCheck size={23} /></div>
+                <div className="settings-info-card"><strong>Mode démonstration</strong><span>Aucun compte utilisateur ni mot de passe n’est encore configuré. La gestion des profils, des appareils et des sessions sera ajoutée avec l’authentification.</span></div>
+              </>}
+              {settingsCategory === "Plex et bibliothèque" && <>
+                <div className="settings-panel-title"><div><h2>Plex et bibliothèque</h2><p>État actuel de la connexion à votre serveur multimédia.</p></div><Database size={23} /></div>
+                <div className="settings-info-card"><strong><span className="settings-status-dot" /> Plex non connecté</strong><span>Le serveur Plex n’est pas encore configuré. Le catalogue réel et les réglages de synchronisation seront disponibles après la connexion sécurisée.</span></div>
+              </>}
+              <div className="settings-footer"><span>Les réglages interactifs sont appliqués à cette session.</span><span>AI FREE MOVIES</span></div>
+            </div>
+          </div>
+        </section>
+      ) : active === "Films" ? (
         <section className="films-page">
           <div className="films-page-top">
             <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
