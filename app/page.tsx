@@ -68,7 +68,6 @@ const rows = [
 export default function Home() {
   const [authReady, setAuthReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
-  useEffect(() => onAuthStateChanged(auth, user => { setAuthenticated(!!user); setAuthReady(true); }), []);
   const [active, setActive] = useState("Accueil");
   const [featuredIndex, setFeaturedIndex] = useState(0);
   useEffect(() => {
@@ -90,6 +89,12 @@ export default function Home() {
   const [profileNotice, setProfileNotice] = useState("");
   const [profileName, setProfileName] = useState("Utilisateur");
   const [profileEmail, setProfileEmail] = useState("");
+  useEffect(() => onAuthStateChanged(auth, user => {
+    setAuthenticated(!!user);
+    setProfileName(user?.displayName || user?.email?.split("@")[0] || "Utilisateur");
+    setProfileEmail(user?.email || "");
+    setAuthReady(true);
+  }), []);
   const [profileBio, setProfileBio] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
   const profileInitial = profileName.trim().charAt(0).toUpperCase() || "A";
@@ -154,7 +159,7 @@ export default function Home() {
           <div className="profile-menu-wrap">
             <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>{profileInitial}</span><ChevronDown size={13} /></button>
             {profileOpen && <div className="profile-dropdown">
-              <div className="profile-dropdown-head"><div className="profile-avatar">{profileInitial}</div><div><strong>{profileName}</strong><span>{ui("Profil local · Démonstration", "Local profile · Demo")}</span></div></div>
+              <div className="profile-dropdown-head"><div className="profile-avatar">{profileInitial}</div><div><strong>{profileName}</strong><span>{ui("Compte Firebase", "Local profile · Demo")}</span></div></div>
               <div className="profile-menu-list">
                 <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><UserRound size={17}/><span>{ui("Mon profil", "My Profile")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>{ui("Photo et informations", "Photo and information")}</span><ChevronDown size={14}/></button>
@@ -185,7 +190,7 @@ export default function Home() {
           <div className="profile-editor">
             <div className="profile-editor-summary">
               <div className="profile-editor-avatar">{profileInitial}</div>
-              <div><strong>{profileName}</strong><span>Profil local · Démonstration</span></div>
+              <div><strong>{profileName}</strong><span>Compte Firebase</span></div>
             </div>
             <div className="profile-form">
               <label><span>Nom affiché</span><input value={profileName} onChange={event => { setProfileName(event.target.value); setProfileSaved(false); }} maxLength={40} placeholder="Votre nom" /></label>
