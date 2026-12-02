@@ -89,3 +89,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Vérification impossible." }, { status: 400 });
   }
 }
+
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { idToken } = await getAdminUid(request);
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/integrations/plex`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${idToken}` },
+        cache: "no-store",
+      }
+    );
+    if (!response.ok && response.status !== 404) {
+      return NextResponse.json({ error: "Impossible de déconnecter le serveur Plex." }, { status: 400 });
+    }
+    return NextResponse.json({ connected: false, message: "Serveur Plex déconnecté." });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Déconnexion impossible." }, { status: 400 });
+  }
+}
