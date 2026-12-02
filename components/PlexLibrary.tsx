@@ -57,7 +57,7 @@ async function getArtwork(path: string, token: string): Promise<string | null> {
 }
 
 import { auth } from "@/lib/firebase";
-import { Film, Tv, RefreshCw, X, Play, Info } from "lucide-react";
+import { Film, Tv, RefreshCw, X, Play, Info, ChevronLeft, ChevronRight } from "lucide-react";
 
 type PlexItem = {
   ratingKey: string;
@@ -141,7 +141,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
   );
 }
 
-export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" | "series" | "sports"; layout?: "grid" | "home" | "row" | "genres" }) {
+export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" | "series" | "sports"; layout?: "grid" | "home" | "row" | "genres" | "hero" }) {
   const [items, setItems] = useState<PlexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -281,7 +281,9 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         </>
       )}
 
-      </>}\n\n      {selected && (
+      </>}
+
+      {selected && (
         <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: "clamp(8px,2.5vw,28px)", background: "rgba(0,0,0,.88)", backdropFilter: "blur(10px)" }}>
           <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1040px,100%)", maxHeight: "92dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 16, right: 16, zIndex: 5, display: "grid", placeItems: "center", width: 42, height: 42, border: "1px solid #ffffff45", borderRadius: "50%", background: "#080b12dd", color: "#fff", cursor: "pointer" }}><X size={21} /></button>
