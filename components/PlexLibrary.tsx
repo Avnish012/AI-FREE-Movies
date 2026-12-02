@@ -151,7 +151,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
   );
 }
 
-export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" | "series" | "sports"; layout?: "grid" | "home" | "row" | "genres" | "hero" }) {
+export default function PlexLibrary({ kind, layout = "grid", search = "" }: { kind: "movies" | "series" | "sports" | "all"; layout?: "grid" | "home" | "row" | "genres" | "hero"; search?: string }) {
   const [items, setItems] = useState<PlexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -205,6 +205,8 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   }, [selected?.ratingKey, selected?.type]);
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
+  const normalizedSearch = search.trim().toLocaleLowerCase("fr");
+  const visibleItems = normalizedSearch ? items.filter(item => [item.title, item.originalTitle, item.year, item.summary, ...(item.genres || [])].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(normalizedSearch)) : items;
 
   async function loadLibrary(force = false) {
     setLoading(true);
@@ -213,7 +215,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       const user = auth.currentUser;
       if (!user) throw new Error("Connecte-toi pour voir ta bibliothèque Plex.");
       const data = await getPlexLibraryData(user, force);
-      setItems(layout === "hero" ? [...(data.movies || []), ...(data.series || [])] : isSports ? data.sports || [] : isMovies ? data.movies || [] : data.series || []);
+      setItems(layout === "hero" || kind === "all" ? [...(data.movies || []), ...(data.series || [])] : isSports ? data.sports || [] : isMovies ? data.movies || [] : data.series || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -311,9 +313,9 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
           <p style={{ color: "#c2c8d2", fontSize: 12, lineHeight: 1.7 }}>{error}</p>
           <button type="button" onClick={() => void loadLibrary(true)} style={{ padding: "10px 14px", border: 0, borderRadius: 6, background: "#e50925", color: "#fff", fontWeight: 700 }}>Réessayer</button>
         </div>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <div style={{ minHeight: 190, display: "grid", placeItems: "center", padding: 24, textAlign: "center", border: "1px dashed #ffffff25", borderRadius: 10, color: "#aeb5c2" }}>
-          <div><div style={{ color: "#e45b70", marginBottom: 10 }}>{isMovies ? <Film size={28} /> : <Tv size={28} />}</div><strong style={{ color: "#fff" }}>Aucun {isSports ? "replay sportif" : isMovies ? "film" : "série"} trouvé dans Plex</strong><p style={{ fontSize: 12 }}>Ajoute des contenus dans la bibliothèque {isMovies ? "Films" : "Séries"} de ton serveur Plex, puis actualise cette page.</p></div>
+          <div><div style={{ color: "#e45b70", marginBottom: 10 }}>{isMovies ? <Film size={28} /> : <Tv size={28} />}</div><strong style={{ color: "#fff" }}>{normalizedSearch ? "Aucun résultat" : "Aucun " + (isSports ? "replay sportif" : isMovies ? "film" : "série") + " trouvé dans Plex"}</strong><p style={{ fontSize: 12 }}>{normalizedSearch ? "Essaie un autre titre, un autre nom ou un genre." : "Ajoute des contenus dans la bibliothèque " + (isMovies ? "Films" : "Séries") + " de ton serveur Plex, puis actualise cette page."}</p></div>
         </div>
       ) : (
         <>
@@ -325,8 +327,8 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
           </> : layout === "genres" ? <>
             {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 10)))}
           </> : layout === "row" ? renderRow(isSports ? "Rediffusions sportives (Plex)" : isMovies ? "Films" : "Séries", items) : <>
-            <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(165px,1fr))", gap: 17 }}>{items.map((item, index) => (
+            <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{normalizedSearch ? visibleItems.length + " résultat(s) pour « " + search.trim() + " »" : items.length + " " + (isMovies ? "film(s)" : "série(s)") + " synchronisé(s) depuis ton serveur Plex."}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(165px,1fr))", gap: 17 }}>{visibleItems.map((item, index) => (
               <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ position: "relative", minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
                 <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 8} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div><button type="button" aria-label={favoriteIds.includes(item.ratingKey) ? "Retirer des favoris" : "Ajouter aux favoris"} onClick={event => { event.stopPropagation(); toggleFavorite(item); }} style={{ position: "absolute", top: 9, right: 9, zIndex: 4, width: 36, height: 36, display: "grid", placeItems: "center", border: "1px solid #ffffff55", borderRadius: "50%", background: "#090d16d9", color: favoriteIds.includes(item.ratingKey) ? "#ff526d" : "#fff", cursor: "pointer", boxShadow: "0 3px 12px #0008" }}><Heart size={18} fill={favoriteIds.includes(item.ratingKey) ? "currentColor" : "none"} /></button>
                 <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span></div>
