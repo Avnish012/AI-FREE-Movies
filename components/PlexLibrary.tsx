@@ -53,12 +53,13 @@ function PlexArtwork({ path, title }: { path: string; title: string }) {
   );
 }
 
-export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" | "series"; layout?: "grid" | "home" | "row" | "genres" }) {
+export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" | "series" | "sports"; layout?: "grid" | "home" | "row" | "genres" }) {
   const [items, setItems] = useState<PlexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<PlexItem | null>(null);
   const isMovies = kind === "movies";
+  const isSports = kind === "sports";
 
   async function loadLibrary() {
     setLoading(true);
@@ -73,7 +74,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Impossible de charger la bibliothèque Plex.");
-      setItems(isMovies ? data.movies || [] : data.series || []);
+      setItems(isSports ? data.sports || [] : isMovies ? data.movies || [] : data.series || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -118,7 +119,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 22 }}>
         <div>
           <p style={{ color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2, margin: "0 0 7px" }}>BIBLIOTHÈQUE PLEX</p>
-          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{isMovies ? "Mes films" : "Mes séries"}</h2>
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{isSports ? "Rediffusions sportives Plex" : isMovies ? "Mes films" : "Mes séries"}</h2>
         </div>
         <button type="button" onClick={() => void loadLibrary()} disabled={loading} aria-label="Actualiser la bibliothèque Plex" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "10px 13px", border: "1px solid #ffffff24", borderRadius: 7, background: "#ffffff0b", color: "#fff", fontSize: 11, fontWeight: 700 }}>
           <RefreshCw size={15} /> Actualiser
@@ -137,7 +138,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         </div>
       ) : items.length === 0 ? (
         <div style={{ minHeight: 190, display: "grid", placeItems: "center", padding: 24, textAlign: "center", border: "1px dashed #ffffff25", borderRadius: 10, color: "#aeb5c2" }}>
-          <div><div style={{ color: "#e45b70", marginBottom: 10 }}>{isMovies ? <Film size={28} /> : <Tv size={28} />}</div><strong style={{ color: "#fff" }}>Aucun {isMovies ? "film" : "série"} trouvé dans Plex</strong><p style={{ fontSize: 12 }}>Ajoute des contenus dans la bibliothèque {isMovies ? "Films" : "Séries"} de ton serveur Plex, puis actualise cette page.</p></div>
+          <div><div style={{ color: "#e45b70", marginBottom: 10 }}>{isMovies ? <Film size={28} /> : <Tv size={28} />}</div><strong style={{ color: "#fff" }}>Aucun {isSports ? "replay sportif" : isMovies ? "film" : "série"} trouvé dans Plex</strong><p style={{ fontSize: 12 }}>Ajoute des contenus dans la bibliothèque {isMovies ? "Films" : "Séries"} de ton serveur Plex, puis actualise cette page.</p></div>
         </div>
       ) : (
         <>
@@ -148,7 +149,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             {renderRow("Animés", items.filter(item => matchesGenre(item, ["anime", "animation japonaise", "japanese animation"])))}
           </> : layout === "genres" ? <>
             {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 18)))}
-          </> : layout === "row" ? renderRow(isMovies ? "Films" : "Séries", items) : <>
+          </> : layout === "row" ? renderRow(isSports ? "Rediffusions sportives (Plex)" : isMovies ? "Films" : "Séries", items) : <>
             <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(135px,1fr))", gap: 17 }}>{items.map(item => (
               <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
@@ -166,7 +167,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 12, right: 12, zIndex: 2, display: "grid", placeItems: "center", width: 36, height: 36, border: "1px solid #ffffff35", borderRadius: "50%", background: "#090c13cc", color: "#fff" }}><X size={19} /></button>
             <div style={{ height: 220, overflow: "hidden", background: "#080b12" }}>{selected.thumb ? <PlexArtwork path={selected.thumb} title={selected.title} /> : null}</div>
             <div style={{ padding: 22 }}>
-              <p style={{ margin: "0 0 8px", color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>{isMovies ? "FILM PLEX" : "SÉRIE PLEX"}</p>
+              <p style={{ margin: "0 0 8px", color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>{isSports ? "REDIFFUSION SPORTIVE PLEX" : isMovies ? "FILM PLEX" : "SÉRIE PLEX"}</p>
               <h2 style={{ margin: "0 0 10px", fontSize: 25 }}>{selected.title}</h2>
               <p style={{ color: "#9da6b5", fontSize: 11 }}>{[selected.year, isMovies ? formatDuration(selected.duration) : (selected.childCount ? selected.childCount + " saison(s)" : ""), selected.library].filter(Boolean).join(" · ")}</p>
               <p style={{ color: "#d0d5de", fontSize: 13, lineHeight: 1.8 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
