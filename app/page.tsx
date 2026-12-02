@@ -80,6 +80,9 @@ export default function Home() {
   const [settingsCategory, setSettingsCategory] = useState("Lecture");
   const [videoQuality, setVideoQuality] = useState("Automatique");
   const [audioLanguage, setAudioLanguage] = useState("Français");
+  const [interfaceLanguage, setInterfaceLanguage] = useState<"Français" | "English">("Français");
+  const isEnglish = interfaceLanguage === "English";
+  const ui = (fr: string, en: string) => isEnglish ? en : fr;
   const [subtitlesEnabled, setSubtitlesEnabled] = useState(true);
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -111,30 +114,30 @@ export default function Home() {
         <button className="brand brand-button" onClick={() => setActive("Accueil")}><span>AI FREE</span><b>MOVIES</b></button>
         <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu"><Menu /></button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-          {["Accueil", "Films", "Séries", "Ma liste"].map(item => (
-            <button key={item} className={active === item ? "nav-item active" : "nav-item"} onClick={() => { setActive(item); setMenuOpen(false); }}>{item}</button>
+          {[ui("Accueil", "Home"), ui("Films", "Movies"), ui("Séries", "Series"), ui("Ma liste", "My List")].map((item, index) => (
+            <button key={item} className={active === item ? "nav-item active" : "nav-item"} onClick={() => { setActive(["Accueil", "Films", "Séries", "Ma liste"][index]); setMenuOpen(false); }}>{item}</button>
           ))}
         </nav>
         <div className="nav-actions">
-          <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un titre..." /></label>
+          <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder={ui("Rechercher un titre...", "Search titles...")} /></label>
           <button className="icon-button" aria-label="Notifications"><Bell size={19} /></button>
           <div className="profile-menu-wrap">
             <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>{profileInitial}</span><ChevronDown size={13} /></button>
             {profileOpen && <div className="profile-dropdown">
-              <div className="profile-dropdown-head"><div className="profile-avatar">{profileInitial}</div><div><strong>{profileName}</strong><span>Profil local · Démonstration</span></div></div>
+              <div className="profile-dropdown-head"><div className="profile-avatar">{profileInitial}</div><div><strong>{profileName}</strong><span>{ui("Profil local · Démonstration", "Local profile · Demo")}</span></div></div>
               <div className="profile-menu-list">
-                <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><UserRound size={17}/><span>Mon profil</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>Photo et informations</span><ChevronDown size={14}/></button>
-                <button onClick={() => { setActive("Paramètres"); setProfileOpen(false); setProfileNotice(""); }}><Settings size={17}/><span>Paramètres du compte</span><ChevronDown size={14}/></button>
-                <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>Mes favoris</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("L’historique sera disponible lorsque le suivi de lecture sera installé.")}><History size={17}/><span>Historique de visionnage</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>Gérer les profils</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("La qualité vidéo et les sous-titres seront configurables lorsque la lecture Plex sera active.")}><Languages size={17}/><span>Langue et qualité vidéo</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("La gestion des appareils et la sécurité nécessitent un compte connecté.")}><ShieldCheck size={17}/><span>Sécurité et appareils</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("Le centre d’aide sera ajouté prochainement.")}><CircleHelp size={17}/><span>Aide et support</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><UserRound size={17}/><span>{ui("Mon profil", "My Profile")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>{ui("Photo et informations", "Photo and information")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Paramètres"); setProfileOpen(false); setProfileNotice(""); }}><Settings size={17}/><span>{ui("Paramètres du compte", "Account settings")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>{ui("Mes favoris", "My Favorites")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("L’historique sera disponible lorsque le suivi de lecture sera installé.")}><History size={17}/><span>{ui("Historique de visionnage", "Watch History")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>{ui("Gérer les profils", "Manage Profiles")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("La qualité vidéo et les sous-titres seront configurables lorsque la lecture Plex sera active.")}><Languages size={17}/><span>{ui("Langue et qualité vidéo", "Language and video quality")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("La gestion des appareils et la sécurité nécessitent un compte connecté.")}><ShieldCheck size={17}/><span>{ui("Sécurité et appareils", "Security and devices")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Le centre d’aide sera ajouté prochainement.")}><CircleHelp size={17}/><span>{ui("Aide et support", "Help and Support")}</span><ChevronDown size={14}/></button>
               </div>
               {profileNotice && <p className="profile-menu-notice">{profileNotice}</p>}
-              <button className="profile-logout" onClick={() => setProfileNotice("La déconnexion sera disponible après la mise en place des comptes utilisateurs.")}><LogOut size={17}/><span>Se déconnecter</span></button>
+              <button className="profile-logout" onClick={() => setProfileNotice("La déconnexion sera disponible après la mise en place des comptes utilisateurs.")}><LogOut size={17}/><span>{ui("Se déconnecter", "Sign out")}</span></button>
               <div className="profile-menu-foot">AI FREE MOVIES · Version de démonstration</div>
             </div>}
           </div>
@@ -167,54 +170,54 @@ export default function Home() {
         <section className="settings-page">
           <div className="settings-heading">
             <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
-            <h1>Paramètres</h1>
-            <p>Personnalisez votre expérience de visionnage.</p>
+            <h1>{ui("Paramètres", "Settings")}</h1>
+            <p>{ui("Personnalisez votre expérience de visionnage.", "Customize your viewing experience.")}</p>
           </div>
           <div className="settings-layout">
             <aside className="settings-sidebar">
               {[
-                { name: "Lecture", icon: <PlayCircle size={18} /> },
-                { name: "Langue et sous-titres", icon: <Languages size={18} /> },
-                { name: "Apparence", icon: <Palette size={18} /> },
-                { name: "Notifications", icon: <Bell size={18} /> },
-                { name: "Compte et sécurité", icon: <ShieldCheck size={18} /> },
-                { name: "Plex et bibliothèque", icon: <Database size={18} /> }
+                { name: ui("Lecture", "Playback"), icon: <PlayCircle size={18} /> },
+                { name: ui("Langue et sous-titres", "Language & Subtitles"), icon: <Languages size={18} /> },
+                { name: ui("Apparence", "Appearance"), icon: <Palette size={18} /> },
+                { name: ui("Notifications", "Notifications"), icon: <Bell size={18} /> },
+                { name: ui("Compte et sécurité", "Account & Security"), icon: <ShieldCheck size={18} /> },
+                { name: ui("Plex et bibliothèque", "Plex & Library"), icon: <Database size={18} /> }
               ].map(item => (
-                <button key={item.name} className={settingsCategory === item.name ? "settings-nav active" : "settings-nav"} onClick={() => setSettingsCategory(item.name)}>
+                <button key={item.name} className={settingsCategory === item.name ? "settings-nav active" : "settings-nav"} onClick={() => setSettingsCategory(["Playback", "Language & Subtitles", "Appearance", "Notifications", "Account & Security", "Plex & Library"].includes(item.name) ? item.name : item.name)}>
                   {item.icon}<span>{item.name}</span><ChevronDown size={14} />
                 </button>
               ))}
             </aside>
             <div className="settings-panel">
-              {settingsCategory === "Lecture" && <>
+              {settingsCategory === ui("Lecture", "Playback") && <>
                 <div className="settings-panel-title"><div><h2>Lecture vidéo</h2><p>Choisissez la qualité et le comportement du lecteur.</p></div><PlayCircle size={23} /></div>
                 <label className="setting-row"><span><strong>Qualité vidéo</strong><small>Qualité préférée pour les prochaines lectures.</small></span><select value={videoQuality} onChange={event => setVideoQuality(event.target.value)}><option>Automatique</option><option>Économie de données</option><option>SD</option><option>HD 720p</option><option>Full HD 1080p</option><option>4K</option></select></label>
                 <div className="setting-row"><span><strong>Lecture automatique</strong><small>Lancer automatiquement l’épisode suivant.</small></span><button className={autoplayEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={autoplayEnabled} onClick={() => setAutoplayEnabled(!autoplayEnabled)}><span /></button></div>
               </>}
-              {settingsCategory === "Langue et sous-titres" && <>
-                <div className="settings-panel-title"><div><h2>Langue et sous-titres</h2><p>Définissez vos préférences audio et de sous-titrage.</p></div><Languages size={23} /></div>
-                <label className="setting-row"><span><strong>Langue audio préférée</strong><small>Langue à privilégier lorsque disponible.</small></span><select value={audioLanguage} onChange={event => setAudioLanguage(event.target.value)}><option>Français</option><option>English</option><option>Créole mauricien</option><option>Automatique</option></select></label>
-                <div className="setting-row"><span><strong>Sous-titres activés</strong><small>Afficher les sous-titres par défaut.</small></span><button className={subtitlesEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={subtitlesEnabled} onClick={() => setSubtitlesEnabled(!subtitlesEnabled)}><span /></button></div>
+              {settingsCategory === ui("Langue et sous-titres", "Language & Subtitles") && <>
+                <div className="settings-panel-title"><div><h2>{ui("Langue et sous-titres", "Language & Subtitles")}</h2><p>{ui("Définissez vos préférences audio et de sous-titrage.", "Set your preferred audio and subtitle options.")}</p></div><Languages size={23} /></div>
+                <label className="setting-row"><span><strong>{ui("Langue de l’interface", "Interface language")}</strong><small>{ui("Choisissez la langue de tous les menus et textes de l’application.", "Choose the language used throughout the app.")}</small></span><select value={interfaceLanguage} onChange={event => setInterfaceLanguage(event.target.value as "Français" | "English")}><option value="Français">Français</option><option value="English">English</option></select></label>\n                <label className="setting-row"><span><strong>{ui("Langue audio préférée", "Preferred audio language")}</strong><small>{ui("Langue à privilégier lorsque disponible.", "Preferred audio track when available.")}</small></span><select value={audioLanguage} onChange={event => setAudioLanguage(event.target.value)}><option>Français</option><option>English</option><option>Créole mauricien</option><option>Automatique</option></select></label>
+                <div className="setting-row"><span><strong>{ui("Sous-titres activés", "Subtitles enabled")}</strong><small>{ui("Afficher les sous-titres par défaut.", "Show subtitles by default.")}</small></span><button className={subtitlesEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={subtitlesEnabled} onClick={() => setSubtitlesEnabled(!subtitlesEnabled)}><span /></button></div>
               </>}
-              {settingsCategory === "Apparence" && <>
+              {settingsCategory === ui("Apparence", "Appearance") && <>
                 <div className="settings-panel-title"><div><h2>Apparence</h2><p>Adaptez l’affichage de votre espace cinéma.</p></div><Palette size={23} /></div>
                 <div className="setting-row"><span><strong>Mode d’affichage</strong><small>Le thème sombre est actuellement utilisé.</small></span><span className="setting-value">Sombre</span></div>
                 <div className="setting-row"><span><strong>Affichage compact</strong><small>Réduire l’espace entre les éléments du catalogue.</small></span><button className={compactMode ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={compactMode} onClick={() => setCompactMode(!compactMode)}><span /></button></div>
               </>}
-              {settingsCategory === "Notifications" && <>
+              {settingsCategory === ui("Notifications", "Notifications") && <>
                 <div className="settings-panel-title"><div><h2>Notifications</h2><p>Gérez les alertes de votre application.</p></div><Bell size={23} /></div>
                 <div className="setting-row"><span><strong>Notifications de l’application</strong><small>Autoriser les alertes et les nouveautés.</small></span><button className={notificationsEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={notificationsEnabled} onClick={() => setNotificationsEnabled(!notificationsEnabled)}><span /></button></div>
                 <p className="settings-note">Les notifications push nécessiteront une configuration supplémentaire.</p>
               </>}
-              {settingsCategory === "Compte et sécurité" && <>
+              {settingsCategory === ui("Compte et sécurité", "Account & Security") && <>
                 <div className="settings-panel-title"><div><h2>Compte et sécurité</h2><p>Les outils de compte seront activés avec le système d’authentification.</p></div><ShieldCheck size={23} /></div>
                 <div className="settings-info-card"><strong>Mode démonstration</strong><span>Aucun compte utilisateur ni mot de passe n’est encore configuré. La gestion des profils, des appareils et des sessions sera ajoutée avec l’authentification.</span></div>
               </>}
-              {settingsCategory === "Plex et bibliothèque" && <>
+              {settingsCategory === ui("Plex et bibliothèque", "Plex & Library") && <>
                 <div className="settings-panel-title"><div><h2>Plex et bibliothèque</h2><p>État actuel de la connexion à votre serveur multimédia.</p></div><Database size={23} /></div>
                 <div className="settings-info-card"><strong><span className="settings-status-dot" /> Plex non connecté</strong><span>Le serveur Plex n’est pas encore configuré. Le catalogue réel et les réglages de synchronisation seront disponibles après la connexion sécurisée.</span></div>
               </>}
-              <div className="settings-footer"><span>Les réglages interactifs sont appliqués à cette session.</span><span>AI FREE MOVIES</span></div>
+              <div className="settings-footer"><span>{ui("Les réglages interactifs sont appliqués à cette session.", "Interactive settings apply to this session.")}</span><span>AI FREE MOVIES</span></div>
             </div>
           </div>
         </section>
