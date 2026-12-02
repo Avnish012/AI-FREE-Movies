@@ -355,12 +355,9 @@ export default function Home() {
                 <span className="expo-status">DIFFUSION EN DIRECT À CONFIGURER</span>
               </div>
             ) : (
-              <div className="expo-empty">
-                <div className="expo-empty-icon">▣</div>
-                <span className="expo-kicker">BIBLIOTHÈQUE PLEX · {expoSport.toUpperCase()}</span>
-                <h2>Les rediffusions seront ici</h2>
-                <p>Les matchs, courses et combats enregistrés seront chargés depuis votre bibliothèque Plex après sa connexion. Ils resteront séparés des directs.</p>
-                <span className="expo-status">PLEX NON CONNECTÉ</span>
+              <div>
+                <div className="expo-page-top"><p className="expo-kicker">BIBLIOTHÈQUE PLEX · REDIFFUSIONS SPORTIVES</p><p className="films-intro">Retrouve ici les matchs, courses et combats enregistrés dans ta bibliothèque Plex.</p></div>
+                <PlexLibrary kind="sports" layout="row" />
               </div>
             )}
           </div>
