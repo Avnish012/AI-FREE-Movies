@@ -190,3 +190,18 @@
 .profile-logout:hover{background:#ff315015}
 .profile-menu-foot{padding:10px 7px 2px;color:#697283;font-size:9px;letter-spacing:.3px}
 @media(max-width:760px){.profile-dropdown{right:-2px;top:calc(100% + 12px);width:285px}.profile{height:32px;min-width:32px}}
+
+
+/* Hide the visible scrollbar in the series details panel without disabling scrolling */
+.movie-modal:has(.series-episodes){
+  overflow-x:hidden;
+  scrollbar-width:none;
+}
+.movie-modal:has(.series-episodes)::-webkit-scrollbar{
+  width:0;
+  height:0;
+  display:none;
+}
+.movie-modal:has(.series-episodes) .movie-modal-content{
+  overflow-x:hidden;
+}
