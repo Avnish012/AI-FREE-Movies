@@ -10,8 +10,8 @@ function normalizeTitle(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function imageResult(posterUrl: string | null, backdropUrl: string | null, source: string, title: string) {
-  return NextResponse.json({ found: !!(posterUrl || backdropUrl), title, posterUrl, backdropUrl, source }, { headers: CACHE_HEADERS });
+function imageResult(posterUrl: string | null, backdropUrl: string | null, source: string, title: string, extra: { logoUrl?: string | null; rating?: number | null } = {}) {
+  return NextResponse.json({ found: !!(posterUrl || backdropUrl), title, posterUrl, backdropUrl, source, logoUrl: extra.logoUrl || null, rating: extra.rating ?? null }, { headers: CACHE_HEADERS });
 }
 
 async function fromTmdb(title: string, year: string, type: "movie" | "tv", apiKey: string) {
@@ -35,9 +35,24 @@ async function fromTmdb(title: string, year: string, type: "movie" | "tv", apiKe
   }).sort((a: any, b: any) => b.score - a.score);
   const match = ranked[0]?.item;
   if (!match || ranked[0].score < 35 || (!match.poster_path && !match.backdrop_path)) return null;
+  let logoUrl: string | null = null;
+  try {
+    const imagesUrl = new URL(`https://api.themoviedb.org/3/${type}/${match.id}/images`);
+    imagesUrl.searchParams.set("api_key", apiKey);
+    imagesUrl.searchParams.set("include_image_language", "en,null");
+    const imagesResponse = await fetch(imagesUrl, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(6000) });
+    if (imagesResponse.ok) {
+      const images = await imagesResponse.json();
+      const logos = Array.isArray(images.logos) ? images.logos : [];
+      const logo = logos.find((item: any) => item.iso_639_1 === "en") || logos.find((item: any) => item.iso_639_1 === null) || logos[0];
+      if (logo?.file_path) logoUrl = TMDB_IMAGE_BASE + "/w500" + logo.file_path;
+    }
+  } catch { /* logo is optional */ }
   return {
     posterUrl: match.poster_path ? TMDB_IMAGE_BASE + "/w500" + match.poster_path : null,
     backdropUrl: match.backdrop_path ? TMDB_IMAGE_BASE + "/w1280" + match.backdrop_path : null,
+    logoUrl,
+    rating: typeof match.vote_average === "number" && match.vote_average > 0 ? match.vote_average : null,
     title: type === "movie" ? match.title : match.name,
   };
 }
@@ -90,7 +105,7 @@ export async function GET(request: NextRequest) {
   if (process.env.TMDB_API_KEY) {
     try {
       const result = await fromTmdb(title, year, type, process.env.TMDB_API_KEY);
-      if (result) return imageResult(result.posterUrl, result.backdropUrl, "tmdb", result.title);
+      if (result) return imageResult(result.posterUrl, result.backdropUrl, "tmdb", result.title, { logoUrl: result.logoUrl, rating: result.rating });
     } catch { /* continue to the backup providers */ }
   }
 
