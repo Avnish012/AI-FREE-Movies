@@ -59,8 +59,6 @@ Object.keys(episodesBySeries).forEach(seriesTitle => {
   });
 });
 
-const featuredItems = [...films, ...series];
-
 const rows = [
   { name: "Reprendre la lecture", items: films.slice(0, 3) },
   { name: "Tendances du moment", items: [...films].reverse() },
@@ -71,14 +69,6 @@ export default function Home() {
   const [authReady, setAuthReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [active, setActive] = useState("Accueil");
-  const [featuredIndex, setFeaturedIndex] = useState(0);
-  useEffect(() => {
-    if (active !== "Accueil") return;
-    const slideTimer = window.setInterval(() => {
-      setFeaturedIndex(current => (current + 1) % featuredItems.length);
-    }, 6000);
-    return () => window.clearInterval(slideTimer);
-  }, [active]);
   const [saved, setSaved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("Tous");
@@ -120,7 +110,6 @@ export default function Home() {
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [compactMode, setCompactMode] = useState(false);
-  const featured = featuredItems[featuredIndex];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
     (genre === "Tous" || f.category === genre) &&
@@ -376,23 +365,8 @@ export default function Home() {
         </section>
       ) : (
         <>
-          {active === "Accueil" && (
-            <section className="hero" key={featured.title} style={{ backgroundImage: "linear-gradient(90deg, #080a10 0%, rgba(8,10,16,.88) 34%, rgba(8,10,16,.18) 100%), linear-gradient(0deg, #080a10 0%, transparent 45%), url(" + featured.image + ")" }}>
-              <div className="hero-content">
-                <div className="eyebrow"><span className="eyebrow-line" /> VOTRE CINÉMA, À VOTRE FAÇON</div>
-                <p className="featured-label">À LA UNE</p>
-                <h1>{featured.title}</h1>
-                <div className="meta"><span>{featured.year}</span><i /> <span>{featured.category}</span><i /> <span className="quality">HD</span></div>
-                <p className="description">{featured.description}</p>
-                <div className="hero-actions">
-                  <button className="primary-button"><Play size={18} fill="currentColor" /> Lire maintenant</button>
-                  <button className="secondary-button" onClick={() => toggleSaved(featured.title)}>{saved.includes(featured.title) ? <Check size={18} /> : <Plus size={18} />} Ma liste</button>
-                  <button className="info-button"><Info size={18} /> Détails</button>
-                </div>
-              </div>
-              <div className="hero-pagination" aria-label="Sélection des films et séries à la une">{featuredItems.map((item, index) => <button key={item.title} type="button" aria-label={"Afficher " + item.title} aria-current={index === featuredIndex ? "true" : undefined} className={index === featuredIndex ? "selected" : ""} onClick={() => setFeaturedIndex(index)} />)}</div>
-            </section>
-          )}
+          {active === "Accueil" && <PlexLibrary kind="movies" layout="hero" />}
+
 
           {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Catalogue synchronisé depuis ton serveur Plex</small></div></div><span className="status-pill">BIBLIOTHÈQUE PLEX</span></section>}
 
