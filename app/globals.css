@@ -56,3 +56,13 @@
   .genre-filters{grid-template-columns:1fr 1fr}
   .genre-chip{font-size:10px}
 }
+
+
+/* Cinema-style vertical movie posters */
+.films-catalog .poster{height:auto;aspect-ratio:2/3;border-radius:10px;background-size:cover;background-position:center;box-shadow:0 8px 24px #0008}
+.films-catalog .poster-card{min-width:0;transition:transform .22s ease}
+.films-catalog .poster-card:hover{transform:translateY(-5px)}
+.films-catalog .poster-info{padding:11px 2px 15px}
+.films-catalog .poster-info strong{font-size:13px}
+.films-catalog .poster-info span{font-size:11px}
+@media(max-width:760px){.films-catalog .poster{height:auto;aspect-ratio:2/3}}
