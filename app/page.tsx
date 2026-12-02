@@ -195,7 +195,7 @@ export default function Home() {
                 <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>{ui("Gérer les profils", "Manage Profiles")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("La qualité vidéo et les sous-titres seront configurables lorsque la lecture Plex sera active.")}><Languages size={17}/><span>{ui("Langue et qualité vidéo", "Language and video quality")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Paramètres"); setSettingsCategory("Compte et sécurité"); setProfileOpen(false); setProfileNotice(""); setSecurityNotice(""); }}><ShieldCheck size={17}/><span>{ui("Sécurité et appareils", "Security and devices")}</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("Le centre d’aide sera ajouté prochainement.")}><CircleHelp size={17}/><span>{ui("Aide et support", "Help and Support")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Aide et support"); setProfileOpen(false); setProfileNotice(""); }}><CircleHelp size={17}/><span>{ui("Aide et support", "Help and Support")}</span><ChevronDown size={14}/></button>
               </div>
               {profileNotice && <p className="profile-menu-notice">{profileNotice}</p>}
               <button className="profile-logout" onClick={handleLogout}><LogOut size={17}/><span>{ui("Se déconnecter", "Sign out")}</span></button>
@@ -205,7 +205,27 @@ export default function Home() {
         </div>
       </header>
 
-      {active === "Mon profil" ? (
+      {active === "Aide et support" ? (
+        <section className="profile-page">
+          <div className="profile-page-heading">
+            <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
+            <h1>Aide et support</h1>
+            <p>Retrouvez des réponses aux questions fréquentes sur votre espace cinéma.</p>
+            <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
+          </div>
+          <div className="profile-editor" style={{display:"block"}}>
+            <div className="settings-panel-title"><div><h2>Questions fréquentes</h2><p>Informations utiles pour utiliser AI FREE Movies.</p></div><CircleHelp size={23} /></div>
+            <div className="help-faq-list">
+              <details className="help-faq" open><summary>Comment me connecter à mon compte ?</summary><p>Ouvrez le menu de connexion, saisissez l’adresse e-mail et le mot de passe utilisés lors de l’inscription. Si vous avez oublié votre mot de passe, utilisez la fonction de réinitialisation sur la page de connexion.</p></details>
+              <details className="help-faq"><summary>Comment modifier mon profil ?</summary><p>Ouvrez le menu de votre avatar, choisissez « Mon profil », puis modifiez les informations disponibles. Certaines modifications sont encore locales et ne sont pas sauvegardées définitivement.</p></details>
+              <details className="help-faq"><summary>Comment protéger mon compte ?</summary><p>Dans « Sécurité et appareils », vous pouvez demander un lien de réinitialisation du mot de passe et fermer la session de l’appareil actuel. La liste des autres appareils n’est pas encore disponible.</p></details>
+              <details className="help-faq"><summary>Pourquoi les films ne se lancent-ils pas ?</summary><p>Le catalogue actuel utilise des contenus de démonstration. La lecture réelle sera activée après la connexion et la configuration du serveur Plex.</p></details>
+              <details className="help-faq"><summary>Comment signaler un problème ?</summary><p>Le formulaire de contact et l’adresse officielle du support ne sont pas encore configurés. Pour le moment, indiquez le problème rencontré dans cette conversation afin que nous puissions le corriger dans le projet.</p></details>
+            </div>
+            <div className="settings-info-card"><strong>Besoin d’aide supplémentaire ?</strong><span>Le centre d’aide est maintenant disponible. Le contact direct par e-mail sera ajouté lorsque l’adresse officielle de support sera définie.</span></div>
+          </div>
+        </section>
+      ) : active === "Mon profil" ? (
         <section className="profile-page">
           <div className="profile-page-heading">
             <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
