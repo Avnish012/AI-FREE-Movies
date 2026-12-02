@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
 
 const films = [
@@ -119,6 +120,7 @@ export default function Home() {
           ))}
         </nav>
         <div className="nav-actions">
+          <Link href="/login" className="auth-nav-link">Connexion</Link>
           <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder={ui("Rechercher un titre...", "Search titles...")} /></label>
           <button className="icon-button" aria-label="Notifications"><Bell size={19} /></button>
           <div className="profile-menu-wrap">
