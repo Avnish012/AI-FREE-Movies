@@ -84,6 +84,7 @@ export async function GET(request: NextRequest) {
         title: String(item.title || "Sans titre"),
         year: item.year ? String(item.year) : "",
         summary: String(item.summary || ""),
+        genres: Array.isArray(item.Genre) ? item.Genre.map((genre: any) => String(genre.tag || "")).filter(Boolean) : [],
         thumb: String(item.thumb || ""),
         art: String(item.art || ""),
         duration: typeof item.duration === "number" ? item.duration : null,
