@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, updateDoc } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { auth, db, storage } from "@/lib/firebase";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Film, Tv, Radio, PlayCircle, Image as ImageIcon, Plus, Trash2, Pencil, Upload, ShieldCheck, LogOut, RefreshCw, Save, X, LoaderCircle } from "lucide-react";
+
+type Section = "films" | "series" | "anime" | "live" | "plex" | "banners";
+type ContentRecord = { id: string; title?: string; category?: string; description?: string; videoUrl?: string; posterUrl?: string; bannerUrl?: string; status?: string; sport?: string; seasonCount?: string; audioTracks?: string; subtitles?: string; [key: string]: unknown };
+const sections: { id: Section; label: string; collection: string; icon: typeof Film }[] = [
+  { id: "films", label: "Films", collection: "movies", icon: Film },
+  { id: "series", label: "Séries", collection: "series", icon: Tv },
+  { id: "anime", label: "Animés", collection: "anime", icon: PlayCircle },
+  { id: "live", label: "Directs sportifs", collection: "live", icon: Radio },
+  { id: "plex", label: "Rediffusions Plex", collection: "plexReplays", icon: PlayCircle },
+  { id: "banners", label: "Bannières", collection: "banners", icon: ImageIcon },
+];
+const emptyForm = { title: "", category: "", description: "", videoUrl: "", posterUrl: "", bannerUrl: "", status: "published", sport: "Football", seasonCount: "", audioTracks: "", subtitles: "" };
+
+export default function AdminPage() {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [section, setSection] = useState<Section>("films");
+  const [records, setRecords] = useState<ContentRecord[]>([]);
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => onAuthStateChanged(auth, async current => {
+    setUser(current);
+    setAuthReady(true);
+    if (!current) { setIsAdmin(false); setChecking(false); return; }
+    setChecking(true);
+    try {
+      const adminDoc = await getDoc(doc(db, "admins", current.uid));
+      setIsAdmin(adminDoc.exists() && adminDoc.data().active !== false);
+    } catch {
+      setIsAdmin(false);
+      setError("Impossible de vérifier les droits administrateur. Vérifie la configuration Firestore.");
+    } finally { setChecking(false); }
+  }), []);
+
+  const activeSection = useMemo(() => sections.find(item => item.id === section)!, [section]);
+
+  async function loadRecords() {
+    setBusy(true); setError("");
+    try {
+      const snapshot = await getDocs(collection(db, activeSection.collection));
+      setRecords(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as ContentRecord)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chargement impossible. Vérifie les règles Firestore.");
+      setRecords([]);
+    } finally { setBusy(false); }
+  }
+
+  useEffect(() => { if (isAdmin) void loadRecords(); }, [isAdmin, section]);
+
+  function startNew() { setEditingId(null); setForm(emptyForm); setShowForm(true); setNotice(""); setError(""); }
+  function startEdit(record: ContentRecord) {
+    setEditingId(record.id);
+    setForm({ ...emptyForm, title: record.title || "", category: record.category || "", description: record.description || "", videoUrl: record.videoUrl || "", posterUrl: record.posterUrl || "", bannerUrl: record.bannerUrl || "", status: record.status || "published", sport: record.sport || "Football", seasonCount: record.seasonCount || "", audioTracks: record.audioTracks || "", subtitles: record.subtitles || "" });
+    setShowForm(true); setNotice(""); setError("");
+  }
+
+  async function uploadImage(file: File, kind: "poster" | "banner") {
+    if (!user) return;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+    const path = "contentAssets/" + user.uid + "/" + Date.now() + "-" + kind + "-" + safeName;
+    const fileRef = ref(storage, path);
+    await uploadBytes(fileRef, file);
+    const url = await getDownloadURL(fileRef);
+    setForm(current => ({ ...current, [kind === "poster" ? "posterUrl" : "bannerUrl"]: url }));
+  }
+
+  async function saveRecord(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!user) return;
+    setBusy(true); setError(""); setNotice("");
+    const payload = { ...form, title: form.title.trim(), updatedAt: serverTimestamp(), updatedBy: user.uid, ...(editingId ? {} : { createdAt: serverTimestamp(), createdBy: user.uid }) };
+    try {
+      if (editingId) await updateDoc(doc(db, activeSection.collection, editingId), payload);
+      else await addDoc(collection(db, activeSection.collection), payload);
+      setNotice(editingId ? "Modifications enregistrées." : "Contenu ajouté avec succès.");
+      setShowForm(false); setEditingId(null); setForm(emptyForm); await loadRecords();
+    } catch (err) { setError(err instanceof Error ? err.message : "Enregistrement impossible. Vérifie les règles Firestore."); }
+    finally { setBusy(false); }
+  }
+
+  async function removeRecord(record: ContentRecord) {
+    if (!window.confirm("Supprimer « " + (record.title || "ce contenu") + " » ?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await deleteDoc(doc(db, activeSection.collection, record.id)); setNotice("Contenu supprimé."); await loadRecords(); }
+    catch (err) { setError(err instanceof Error ? err.message : "Suppression impossible."); }
+    finally { setBusy(false); }
+  }
+
+  if (!authReady || checking) return <main style={styles.center}><LoaderCircle className="auth-spinner" /> Vérification des accès...</main>;
+  if (!user) return <main style={styles.center}><ShieldCheck size={38} /><h1>Administration protégée</h1><p>Connecte-toi avec ton compte AI FREE Movies.</p><button style={styles.primary} onClick={() => router.push("/login")}>Se connecter</button></main>;
+  if (!isAdmin) return <main style={styles.center}><ShieldCheck size={42} /><h1>Accès réservé à l’administrateur</h1><p>Ce compte n’a pas les autorisations nécessaires.</p><p style={{ color: "#8791a3", fontSize: 12 }}>Compte connecté : {user.email}</p><button style={styles.secondary} onClick={() => router.push("/")}>Retour au catalogue</button></main>;
+
+  return <main style={styles.page}>
+    <header style={styles.header}>
+      <button style={styles.back} onClick={() => router.push("/")}><ArrowLeft size={17} /> Catalogue</button>
+      <div><span style={styles.brand}>AI FREE <b>MOVIES</b></span><span style={styles.subBrand}>CENTRE D’ADMINISTRATION</span></div>
+      <button style={styles.back} onClick={async () => { await signOut(auth); router.replace("/login"); }}><LogOut size={16} /> Déconnexion</button>
+    </header>
+    <section style={styles.intro}><div><span style={styles.kicker}>ESPACE PRIVÉ · ADMINISTRATEUR</span><h1>Tableau de bord</h1><p>Gère les contenus et les médias de ta plateforme.</p></div><span style={styles.secure}><ShieldCheck size={16}/> Accès sécurisé</span></section>
+    <nav style={styles.tabs}>{sections.map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => { setSection(item.id); setShowForm(false); setNotice(""); setError(""); }} style={{ ...styles.tab, ...(section === item.id ? styles.tabActive : {}) }}><Icon size={17}/>{item.label}</button>; })}</nav>
+    <section style={styles.panel}>
+      <div style={styles.panelHead}><div><h2>{activeSection.label}</h2><p>{records.length} contenu(s) enregistré(s)</p></div><div style={{ display: "flex", gap: 8 }}><button style={styles.secondary} onClick={() => void loadRecords()} disabled={busy}><RefreshCw size={15}/> Actualiser</button><button style={styles.primary} onClick={startNew}><Plus size={16}/> Ajouter</button></div></div>
+      {notice && <p style={styles.success}>{notice}</p>}{error && <p style={styles.error}>{error}</p>}
+      {showForm && <form onSubmit={saveRecord} style={styles.form}>
+        <div style={styles.formHead}><h3>{editingId ? "Modifier le contenu" : "Ajouter un contenu"}</h3><button type="button" style={styles.close} onClick={() => setShowForm(false)}><X size={18}/></button></div>
+        <label style={styles.field}>Titre *<input style={styles.input} required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Nom du contenu"/></label>
+        <div style={styles.twoCols}>
+          <label style={styles.field}>Catégorie<input style={styles.input} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Action, Documentaire..."/></label>
+          <label style={styles.field}>{section === "live" ? "Sport" : "État"}{section === "live" ? <select style={styles.input} value={form.sport} onChange={e => setForm({ ...form, sport: e.target.value })}><option>Football</option><option>Formule 1</option><option>MMA</option></select> : <select style={styles.input} value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option value="published">Publié</option><option value="draft">Brouillon</option></select>}</label>
+        </div>
+        <label style={styles.field}>Description<textarea style={{ ...styles.input, minHeight: 80, resize: "vertical" }} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Résumé et informations..."/></label>
+        <label style={styles.field}>Lien vidéo / flux / Plex<input style={styles.input} value={form.videoUrl} onChange={e => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://..."/></label>
+        {(section === "series" || section === "anime") && <label style={styles.field}>Nombre de saisons<input style={styles.input} value={form.seasonCount} onChange={e => setForm({ ...form, seasonCount: e.target.value })} placeholder="Ex. 2"/></label>}
+        <div style={styles.twoCols}>
+          <label style={styles.field}>URL de l’affiche<input style={styles.input} value={form.posterUrl} onChange={e => setForm({ ...form, posterUrl: e.target.value })} placeholder="https://..."/></label>
+          <label style={styles.field}>URL de la bannière<input style={styles.input} value={form.bannerUrl} onChange={e => setForm({ ...form, bannerUrl: e.target.value })} placeholder="https://..."/></label>
+        </div>
+        <div style={styles.twoCols}>
+          <label style={styles.field}>Importer une affiche<input style={styles.file} type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) void uploadImage(file, "poster").catch(() => setError("Échec de l’envoi de l’affiche. Vérifie Firebase Storage.")); }}/></label>
+          <label style={styles.field}>Importer une bannière<input style={styles.file} type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) void uploadImage(file, "banner").catch(() => setError("Échec de l’envoi de la bannière. Vérifie Firebase Storage.")); }}/></label>
+        </div>
+        <label style={styles.field}>Pistes audio (informations / langues)<input style={styles.input} value={form.audioTracks} onChange={e => setForm({ ...form, audioTracks: e.target.value })} placeholder="Français, English..."/></label>
+        <label style={styles.field}>Sous-titres (URL .vtt)<input style={styles.input} value={form.subtitles} onChange={e => setForm({ ...form, subtitles: e.target.value })} placeholder="https://.../fr.vtt"/></label>
+        <div style={styles.formActions}><button type="button" style={styles.secondary} onClick={() => setShowForm(false)}>Annuler</button><button type="submit" style={styles.primary} disabled={busy}><Save size={16}/>{busy ? "Enregistrement..." : "Enregistrer"}</button></div>
+      </form>}
+      {busy && !showForm ? <p style={styles.muted}>Chargement...</p> : records.length === 0 ? <div style={styles.empty}><Film size={30}/><strong>Aucun contenu pour le moment</strong><span>Utilise « Ajouter » pour commencer à remplir cette section.</span></div> : <div style={styles.list}>{records.map(record => <article key={record.id} style={styles.item}>{record.posterUrl ? <img src={record.posterUrl} alt="" style={styles.thumb}/> : <div style={styles.thumbBlank}><Film size={20}/></div>}<div style={styles.itemInfo}><strong>{record.title || "Sans titre"}</strong><span>{record.category || record.sport || activeSection.label} · {record.status === "draft" ? "Brouillon" : "Publié"}</span><small>{record.description || "Aucune description"}</small></div><button style={styles.iconBtn} title="Modifier" onClick={() => startEdit(record)}><Pencil size={16}/></button><button style={styles.iconBtnDanger} title="Supprimer" onClick={() => void removeRecord(record)}><Trash2 size={16}/></button></article>)}</div>}
+    </section>
+    <footer style={styles.footer}>AI FREE MOVIES · Administration · {user.email}</footer>
+  </main>;
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  page: { minHeight: "100vh", background: "#090c13", color: "#f5f6fa", padding: "0 5% 50px", fontFamily: "Arial, sans-serif" },
+  center: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 15, padding: 24, background: "#090c13", color: "#f5f6fa", textAlign: "center" },
+  header: { minHeight: 76, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #ffffff16", gap: 12 },
+  back: { display: "flex", alignItems: "center", gap: 7, border: "1px solid #ffffff20", borderRadius: 7, background: "#ffffff08", color: "#d7dbe4", padding: "9px 12px", cursor: "pointer" },
+  brand: { display: "block", fontWeight: 900, letterSpacing: -1, fontSize: 17, textAlign: "center" },
+  subBrand: { display: "block", marginTop: 4, color: "#e45b70", fontSize: 8, letterSpacing: 2, fontWeight: 800, textAlign: "center" },
+  intro: { maxWidth: 1200, margin: "38px auto 24px", display: "flex", justifyContent: "space-between", alignItems: "end", gap: 16 },
+  kicker: { color: "#e45b70", fontSize: 9, letterSpacing: 2, fontWeight: 800 },
+  secure: { display: "flex", alignItems: "center", gap: 7, color: "#86d8ac", fontSize: 11 },
+  tabs: { maxWidth: 1200, margin: "0 auto 22px", display: "flex", flexWrap: "wrap", gap: 8 },
+  tab: { display: "flex", alignItems: "center", gap: 8, padding: "11px 14px", border: "1px solid #ffffff20", borderRadius: 7, background: "#ffffff08", color: "#aeb6c5", cursor: "pointer" },
+  tabActive: { background: "#e50925", borderColor: "#e50925", color: "#fff" },
+  panel: { maxWidth: 1200, margin: "auto", padding: 22, border: "1px solid #ffffff18", borderRadius: 12, background: "#111722" },
+  panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 15, flexWrap: "wrap", marginBottom: 18 },
+  primary: { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: 0, borderRadius: 7, padding: "10px 14px", background: "#e50925", color: "#fff", fontWeight: 700, cursor: "pointer" },
+  secondary: { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid #ffffff25", borderRadius: 7, padding: "10px 13px", background: "#ffffff09", color: "#e0e4eb", cursor: "pointer" },
+  success: { padding: 12, borderRadius: 7, background: "#123524", color: "#9ce6ba", fontSize: 12 },
+  error: { padding: 12, borderRadius: 7, background: "#421b25", color: "#ffabb6", fontSize: 12, overflowWrap: "anywhere" },
+  form: { display: "flex", flexDirection: "column", gap: 14, padding: 18, margin: "16px 0 22px", border: "1px solid #e5092555", borderRadius: 10, background: "#0b1019" },
+  formHead: { display: "flex", justifyContent: "space-between", alignItems: "center" },
+  close: { border: 0, background: "transparent", color: "#bfc5d0", cursor: "pointer" },
+  field: { display: "flex", flexDirection: "column", gap: 7, color: "#cbd1dc", fontSize: 11, fontWeight: 700 },
+  input: { width: "100%", boxSizing: "border-box", padding: "11px 12px", border: "1px solid #ffffff22", borderRadius: 6, background: "#111925", color: "#fff", outline: "none", font: "12px Arial" },
+  file: { width: "100%", padding: 8, border: "1px dashed #ffffff30", borderRadius: 6, color: "#bfc6d2", background: "#111925", fontSize: 11 },
+  twoCols: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 13 },
+  formActions: { display: "flex", justifyContent: "flex-end", gap: 9, marginTop: 4 },
+  empty: { minHeight: 230, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "#8c96a8", textAlign: "center" },
+  muted: { color: "#9da6b5", fontSize: 12 },
+  list: { display: "flex", flexDirection: "column", gap: 9 },
+  item: { display: "flex", alignItems: "center", gap: 13, padding: 10, border: "1px solid #ffffff14", borderRadius: 8, background: "#ffffff05", minWidth: 0 },
+  thumb: { width: 55, height: 68, objectFit: "cover", borderRadius: 5, background: "#202634" },
+  thumbBlank: { width: 55, height: 68, display: "grid", placeItems: "center", borderRadius: 5, background: "#202634", color: "#8d96a6", flexShrink: 0 },
+  itemInfo: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 },
+  iconBtn: { border: "1px solid #ffffff20", borderRadius: 6, padding: 9, background: "#ffffff08", color: "#d5dbe5", cursor: "pointer" },
+  iconBtnDanger: { border: "1px solid #f05a6c44", borderRadius: 6, padding: 9, background: "#e5092514", color: "#ff8190", cursor: "pointer" },
+  footer: { maxWidth: 1200, margin: "28px auto 0", color: "#687386", fontSize: 10, textAlign: "center" },
+};
