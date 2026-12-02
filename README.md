@@ -68,7 +68,8 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 - Récupération du catalogue, des genres et des dates d'ajout via des routes serveur.
 - Protection des routes d'images par session Firebase.
 - Conservation chiffrée du jeton Plex côté serveur ; aucun jeton Plex ne doit être ajouté au code public.
-- Recherche des affiches TMDB à partir du titre et de l'année, avec sélection prudente pour éviter les correspondances manifestement incorrectes.
+- Recherche des affiches et arrière-plans TMDB à partir du titre et de l'année, avec sélection prudente pour éviter les correspondances manifestement incorrectes.
+- Affichage de l’attribution TMDB dans l’interface : « This product uses the TMDB API but is not endorsed or certified by TMDB. »
 - TMDB est prioritaire pour les affiches ; Plex reste utilisé si TMDB ne trouve pas de résultat.
 - Redimensionnement des affiches Plex et cache plus long.
 - Chargement progressif des affiches et partage du cache entre les rangées de la page.
