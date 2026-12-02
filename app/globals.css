@@ -356,3 +356,13 @@
 .hero-pagination button{height:3px;width:20px;padding:0;border:0;border-radius:3px;background:#ffffff55;transition:width .25s,background .25s}
 .hero-pagination button.selected{width:34px;background:var(--accent)}
 .hero-pagination button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+
+
+/* Help and support FAQ */
+.help-faq-list{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+.help-faq{border:1px solid #ffffff16;border-radius:9px;background:#ffffff05;overflow:hidden}
+.help-faq summary{cursor:pointer;list-style:none;padding:16px 18px;color:#f2f3f6;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.help-faq summary::-webkit-details-marker{display:none}
+.help-faq summary:after{content:"+";color:#ff5368;font-size:19px;font-weight:400}
+.help-faq[open] summary:after{content:"−"}
+.help-faq p{margin:0;padding:0 18px 17px;color:#aeb5c2;font-size:11px;line-height:1.8}
