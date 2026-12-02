@@ -1,6 +1,59 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+const artworkCache = new Map<string, string>();
+const artworkRequests = new Map<string, Promise<string | null>>();
+let libraryCache: { uid: string; expires: number; data: any } | null = null;
+let libraryRequest: { uid: string; promise: Promise<any> } | null = null;
+
+async function getPlexLibraryData(user: NonNullable<typeof auth.currentUser>, force = false) {
+  const uid = user.uid;
+  if (!force && libraryCache && libraryCache.uid === uid && libraryCache.expires > Date.now()) return libraryCache.data;
+  if (!force && libraryRequest?.uid === uid) return libraryRequest.promise;
+  const promise = (async () => {
+    const token = await user.getIdToken();
+    const response = await fetch("/api/plex/library", {
+      headers: { Authorization: "Bearer " + token },
+      cache: "no-store",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Impossible de charger la bibliothèque Plex.");
+    libraryCache = { uid, expires: Date.now() + 60_000, data };
+    return data;
+  })();
+  libraryRequest = { uid, promise };
+  try { return await promise; }
+  finally { if (libraryRequest?.promise === promise) libraryRequest = null; }
+}
+
+async function getArtwork(path: string, token: string): Promise<string | null> {
+  const cached = artworkCache.get(path);
+  if (cached) return cached;
+  const existing = artworkRequests.get(path);
+  if (existing) return existing;
+  const request = (async () => {
+    const response = await fetch("/api/plex/image?path=" + encodeURIComponent(path), {
+      headers: { Authorization: "Bearer " + token },
+      cache: "force-cache",
+    });
+    if (!response.ok) return null;
+    const url = URL.createObjectURL(await response.blob());
+    artworkCache.set(path, url);
+    if (artworkCache.size > 120) {
+      const oldest = artworkCache.entries().next().value;
+      if (oldest) {
+        URL.revokeObjectURL(oldest[1]);
+        artworkCache.delete(oldest[0]);
+      }
+    }
+    return url;
+  })();
+  artworkRequests.set(path, request);
+  try { return await request; }
+  finally { artworkRequests.delete(path); }
+}
+
 import { auth } from "@/lib/firebase";
 import { Film, Tv, RefreshCw, X, Play } from "lucide-react";
 
@@ -20,34 +73,26 @@ type PlexItem = {
   library: string;
 };
 
-function PlexArtwork({ path, title }: { path: string; title: string }) {
-  const [src, setSrc] = useState("");
+function PlexArtwork({ path, title, priority = false }: { path: string; title: string; priority?: boolean }) {
+  const [src, setSrc] = useState(() => artworkCache.get(path) || "");
   useEffect(() => {
-    let objectUrl = "";
     let cancelled = false;
     async function load() {
+      if (!path) return;
+      const cached = artworkCache.get(path);
+      if (cached) { setSrc(cached); return; }
       try {
         const user = auth.currentUser;
-        if (!user || !path) return;
+        if (!user) return;
         const token = await user.getIdToken();
-        const response = await fetch("/api/plex/image?path=" + encodeURIComponent(path), {
-          headers: { Authorization: "Bearer " + token },
-          cache: "no-store",
-        });
-        if (!response.ok) return;
-        const blob = await response.blob();
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setSrc(objectUrl);
+        const objectUrl = await getArtwork(path, token);
+        if (!cancelled && objectUrl) setSrc(objectUrl);
       } catch { /* artwork remains on its fallback */ }
     }
     void load();
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
+    return () => { cancelled = true; };
   }, [path]);
-  return src ? <img src={src} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
+  return src ? <img src={src} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
     <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", color: "#7e899b", background: "linear-gradient(145deg,#202838,#0c111b)" }}>
       {title ? <Film size={30} /> : <Tv size={30} />}
     </div>
@@ -62,19 +107,13 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
 
-  async function loadLibrary() {
+  async function loadLibrary(force = false) {
     setLoading(true);
     setError("");
     try {
       const user = auth.currentUser;
       if (!user) throw new Error("Connecte-toi pour voir ta bibliothèque Plex.");
-      const token = await user.getIdToken();
-      const response = await fetch("/api/plex/library", {
-        headers: { Authorization: "Bearer " + token },
-        cache: "no-store",
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Impossible de charger la bibliothèque Plex.");
+      const data = await getPlexLibraryData(user, force);
       setItems(isSports ? data.sports || [] : isMovies ? data.movies || [] : data.series || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
@@ -107,8 +146,8 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
     <section key={title} style={{ margin: "0 0 30px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 13 }}><h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>{title}</h2><span style={{ color: "#8993a5", fontSize: 10 }}>{rowItems.length} titres</span></div>
       <div className="plex-horizontal-row" style={{ display: "flex", gap: 13, overflowX: "auto", overflowY: "hidden", paddingBottom: 9, scrollSnapType: "x mandatory" }}>
-        {rowItems.map(item => <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ flex: "0 0 148px", width: 148, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-          <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} /></div>
+        {rowItems.map((item, index) => <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ flex: "0 0 148px", width: 148, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
+          <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} priority={index < 5} /></div>
           <div style={{ padding: "9px 9px 11px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 9 }}>{item.year || item.library}</span></div>
         </button>)}
       </div>
@@ -122,7 +161,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
           <p style={{ color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2, margin: "0 0 7px" }}>BIBLIOTHÈQUE PLEX</p>
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{isSports ? "Rediffusions sportives Plex" : isMovies ? "Mes films" : "Mes séries"}</h2>
         </div>
-        <button type="button" onClick={() => void loadLibrary()} disabled={loading} aria-label="Actualiser la bibliothèque Plex" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "10px 13px", border: "1px solid #ffffff24", borderRadius: 7, background: "#ffffff0b", color: "#fff", fontSize: 11, fontWeight: 700 }}>
+        <button type="button" onClick={() => void loadLibrary(true)} disabled={loading} aria-label="Actualiser la bibliothèque Plex" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "10px 13px", border: "1px solid #ffffff24", borderRadius: 7, background: "#ffffff0b", color: "#fff", fontSize: 11, fontWeight: 700 }}>
           <RefreshCw size={15} /> Actualiser
         </button>
       </div>
@@ -135,7 +174,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         <div style={{ padding: 22, border: "1px solid #e45b7055", borderRadius: 10, background: "#e5092510" }}>
           <strong style={{ color: "#ff9aa8" }}>La bibliothèque Plex n'a pas pu être chargée.</strong>
           <p style={{ color: "#c2c8d2", fontSize: 12, lineHeight: 1.7 }}>{error}</p>
-          <button type="button" onClick={() => void loadLibrary()} style={{ padding: "10px 14px", border: 0, borderRadius: 6, background: "#e50925", color: "#fff", fontWeight: 700 }}>Réessayer</button>
+          <button type="button" onClick={() => void loadLibrary(true)} style={{ padding: "10px 14px", border: 0, borderRadius: 6, background: "#e50925", color: "#fff", fontWeight: 700 }}>Réessayer</button>
         </div>
       ) : items.length === 0 ? (
         <div style={{ minHeight: 190, display: "grid", placeItems: "center", padding: 24, textAlign: "center", border: "1px dashed #ffffff25", borderRadius: 10, color: "#aeb5c2" }}>
@@ -152,9 +191,9 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 18)))}
           </> : layout === "row" ? renderRow(isSports ? "Rediffusions sportives (Plex)" : isMovies ? "Films" : "Séries", items) : <>
             <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(135px,1fr))", gap: 17 }}>{items.map(item => (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(135px,1fr))", gap: 17 }}>{items.map((item, index) => (
               <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-                <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} /></div>
+                <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} priority={index < 8} /></div>
                 <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span></div>
               </button>
             ))}</div>
@@ -166,7 +205,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: 18, background: "#000c", backdropFilter: "blur(8px)" }}>
           <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" style={{ position: "relative", width: "min(620px,100%)", maxHeight: "88dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 12, background: "#111722", color: "#fff" }}>
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 12, right: 12, zIndex: 2, display: "grid", placeItems: "center", width: 36, height: 36, border: "1px solid #ffffff35", borderRadius: "50%", background: "#090c13cc", color: "#fff" }}><X size={19} /></button>
-            <div style={{ height: 220, overflow: "hidden", background: "#080b12" }}>{selected.thumb ? <PlexArtwork path={selected.thumb} title={selected.title} /> : null}</div>
+            <div style={{ height: 220, overflow: "hidden", background: "#080b12" }}>{selected.thumb ? <PlexArtwork path={selected.thumb} title={selected.title} priority /> : null}</div>
             <div style={{ padding: 22 }}>
               <p style={{ margin: "0 0 8px", color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>{isSports ? "REDIFFUSION SPORTIVE PLEX" : isMovies ? "FILM PLEX" : "SÉRIE PLEX"}</p>
               <h2 style={{ margin: "0 0 10px", fontSize: 25 }}>{selected.title}</h2>
