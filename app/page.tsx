@@ -17,6 +17,30 @@ const series = [
   { title: "Ocean Worlds", category: "Documentaire", year: "2024", rating: 4.9, duration: "2 saisons", image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=900&q=85", description: "Une exploration spectaculaire des océans et de leurs créatures." }
 ];
 
+const episodesBySeries: Record<string, Record<number, { title: string; description: string; image: string; duration: string }[]>> = {
+  "Beyond the Stars": {
+    1: [
+      { title: "Le commencement", description: "L’équipage découvre un signal mystérieux aux confins de l’espace.", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=700&q=85", duration: "48 min" },
+      { title: "Un monde inconnu", description: "Une planète inconnue réserve une surprise à l’équipe.", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=700&q=85", duration: "46 min" },
+      { title: "Le signal", description: "Les explorateurs tentent de comprendre l’origine du message.", image: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=700&q=85", duration: "51 min" },
+      { title: "Zone de danger", description: "Une mission de reconnaissance tourne mal.", image: "https://images.unsplash.com/photo-1464802686167-b939a6910659?w=700&q=85", duration: "44 min" },
+      { title: "Les révélations", description: "Un secret change leur mission.", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85", duration: "49 min" },
+      { title: "Nouveau départ", description: "L’équipage doit prendre une décision décisive.", image: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=700&q=85", duration: "52 min" }
+    ],
+    2: [
+      { title: "Après le silence", description: "L’équipe reprend contact après une longue absence.", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=700&q=85", duration: "47 min" },
+      { title: "La frontière", description: "Un nouveau territoire apparaît sur les cartes.", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=700&q=85", duration: "50 min" },
+      { title: "Les survivants", description: "Une rencontre inattendue bouleverse le voyage.", image: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=700&q=85", duration: "45 min" },
+      { title: "Le choix", description: "L’équipage doit choisir sa prochaine destination.", image: "https://images.unsplash.com/photo-1464802686167-b939a6910659?w=700&q=85", duration: "53 min" },
+      { title: "L'inconnu", description: "Un phénomène étrange menace la mission.", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85", duration: "48 min" },
+      { title: "Vers l’infini", description: "Une nouvelle aventure commence.", image: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=700&q=85", duration: "55 min" }
+    ]
+  },
+  "The Hidden Valley": { 1: [], 2: [], 3: [] },
+  "Midnight Files": { 1: [] },
+  "Ocean Worlds": { 1: [], 2: [] }
+};
+
 const rows = [
   { name: "Reprendre la lecture", items: films.slice(0, 3) },
   { name: "Tendances du moment", items: [...films].reverse() },
@@ -31,6 +55,8 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedFilm, setSelectedFilm] = useState<(typeof films[number] | typeof series[number]) | null>(null);
   const [playNotice, setPlayNotice] = useState(false);
+  const [selectedSeason, setSelectedSeason] = useState(1);
+  const [showAllEpisodes, setShowAllEpisodes] = useState(false);
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
@@ -43,10 +69,10 @@ export default function Home() {
   };
 
   const posterCard = (film: typeof films[number] | typeof series[number]) => (
-    <article className="poster-card" key={film.title} onClick={() => { setSelectedFilm(film); setPlayNotice(false); }}>
+    <article className="poster-card" key={film.title} onClick={() => { setSelectedFilm(film); setPlayNotice(false); setSelectedSeason(1); setShowAllEpisodes(false); }}>
       <div className="poster" style={{ backgroundImage: "url(" + film.image + ")" }}>
         <button className="quick-add" aria-label="Ajouter à ma liste" onClick={(event) => { event.stopPropagation(); toggleSaved(film.title); }}>{saved.includes(film.title) ? <Check size={17} /> : <Plus size={17} />}</button>
-        <div className="poster-hover"><button aria-label={"Voir " + film.title} onClick={() => setSelectedFilm(film)}><Play size={17} fill="currentColor" /></button></div>
+        <div className="poster-hover"><button aria-label={"Voir " + film.title} onClick={() => { setSelectedFilm(film); setPlayNotice(false); setSelectedSeason(1); setShowAllEpisodes(false); }}><Play size={17} fill="currentColor" /></button></div>
       </div>
       <div className="poster-info"><strong>{film.title}</strong><span>{film.year} · {film.category}</span></div>
     </article>
@@ -147,6 +173,31 @@ export default function Home() {
               {playNotice && <p className="play-notice">La lecture sera disponible lorsque Plex sera connecté.</p>}
               <div className="movie-rating"><span className="stars">{Array.from({length:5},(_,i)=><Star key={i} size={17} fill={i < Math.round(selectedFilm.rating) ? "currentColor" : "none"} />)}</span><strong>{selectedFilm.rating.toFixed(1)}/5</strong><small>Note de démonstration</small></div>
               <p className="movie-modal-description">{selectedFilm.description}</p>
+              {series.some(item => item.title === selectedFilm.title) && (() => {
+                const seasons = episodesBySeries[selectedFilm.title] || {};
+                const seasonNumbers = Object.keys(seasons).map(Number);
+                const episodes = seasons[selectedSeason] || [];
+                return (
+                  <section className="series-episodes">
+                    <div className="series-section-heading"><h3>Épisodes</h3><span>{seasonNumbers.length} saison{seasonNumbers.length > 1 ? "s" : ""}</span></div>
+                    <div className="season-tabs">
+                      {seasonNumbers.map(number => <button key={number} className={selectedSeason === number ? "season-tab active" : "season-tab"} onClick={() => { setSelectedSeason(number); setShowAllEpisodes(false); }}>Saison {number}</button>)}
+                    </div>
+                    {episodes.length > 0 ? <>
+                      <div className="episode-list">
+                        {episodes.slice(0, showAllEpisodes ? episodes.length : 4).map((episode, index) => (
+                          <article className="episode-row" key={episode.title}>
+                            <img src={episode.image} alt="" />
+                            <div className="episode-copy"><span>Épisode {index + 1} · {episode.duration}</span><strong>{episode.title}</strong><p>{episode.description}</p></div>
+                            <button className="episode-play" aria-label={"Lire " + episode.title} onClick={() => setPlayNotice(true)}><Play size={17} fill="currentColor" /></button>
+                          </article>
+                        ))}
+                      </div>
+                      {episodes.length > 4 && <button className="episodes-more" onClick={() => setShowAllEpisodes(!showAllEpisodes)}>{showAllEpisodes ? "Voir moins" : "Voir plus"}</button>}
+                    </> : <p className="episodes-empty">Les épisodes de cette saison seront affichés lorsque le catalogue Plex sera connecté.</p>}
+                  </section>
+                );
+              })()}
               <div className="movie-modal-details"><span>Genre</span><strong>{selectedFilm.category}</strong><span>Année</span><strong>{selectedFilm.year}</strong><span>Durée</span><strong>{selectedFilm.duration}</strong></div>
             </div>
           </section>
