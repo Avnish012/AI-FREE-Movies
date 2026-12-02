@@ -174,7 +174,49 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
   const [seasonsLoading, setSeasonsLoading] = useState(false);
   const [seasonsError, setSeasonsError] = useState("");
   const [activeSeason, setActiveSeason] = useState(0);
+  const [castPeople, setCastPeople] = useState<Array<{ id: number; name: string; character: string; profileUrl: string | null }>>([]);
+  const [castLoading, setCastLoading] = useState(false);
+  const [selectedActorId, setSelectedActorId] = useState<number | null>(null);
+  const [actorData, setActorData] = useState<any>(null);
+  const [actorLoading, setActorLoading] = useState(false);
+  const [actorError, setActorError] = useState("");
+
   useEffect(() => { setLogoLoaded(false); }, [selected?.ratingKey]);
+  useEffect(() => {
+    let cancelled = false;
+    setCastPeople([]);
+    setSelectedActorId(null);
+    if (!selected || selected.type !== "movie") return;
+    setCastLoading(true);
+    const query = new URLSearchParams({ title: selected.title, year: selected.year || "" });
+    fetch("/api/tmdb/cast?" + query.toString(), { cache: "force-cache" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Distribution indisponible.");
+        if (!cancelled) setCastPeople(Array.isArray(data.cast) ? data.cast : []);
+      })
+      .catch(() => { if (!cancelled) setCastPeople([]); })
+      .finally(() => { if (!cancelled) setCastLoading(false); });
+    return () => { cancelled = true; };
+  }, [selected?.ratingKey, selected?.type]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setActorData(null);
+    setActorError("");
+    if (!selectedActorId) return;
+    setActorLoading(true);
+    fetch("/api/tmdb/cast?personId=" + selectedActorId, { cache: "force-cache" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Profil indisponible.");
+        if (!cancelled) setActorData(data.person || null);
+      })
+      .catch(error => { if (!cancelled) setActorError(error instanceof Error ? error.message : "Impossible de charger ce profil."); })
+      .finally(() => { if (!cancelled) setActorLoading(false); });
+    return () => { cancelled = true; };
+  }, [selectedActorId]);
+
   useEffect(() => {
     let cancelled = false;
     async function loadSeasons() {
@@ -418,6 +460,27 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
               </section>
               </details>
             )}
+            {selected.type === "movie" && (
+              <section style={{ padding: "0 clamp(20px,5vw,58px) 26px" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 13 }}>
+                  <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>Distribution</h3>
+                  <span style={{ color: "#9da8ba", fontSize: 11 }}>{castPeople.length ? castPeople.length + " acteurs" : castLoading ? "Chargement…" : ""}</span>
+                </div>
+                {castPeople.length > 0 ? (
+                  <div style={{ display: "flex", gap: 14, overflowX: "auto", padding: "2px 2px 12px", scrollbarWidth: "none" }}>
+                    {castPeople.map(person => (
+                      <button key={person.id} type="button" onClick={() => setSelectedActorId(person.id)} style={{ flex: "0 0 104px", width: 104, padding: 0, border: 0, background: "transparent", color: "#fff", textAlign: "center", cursor: "pointer" }}>
+                        <span style={{ display: "block", width: 88, height: 88, margin: "0 auto 8px", overflow: "hidden", borderRadius: "50%", border: "2px solid #ffffff28", background: "linear-gradient(135deg,#333d50,#171d29)" }}>
+                          {person.profileUrl ? <img src={person.profileUrl} alt={person.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", color: "#cbd2df", fontSize: 26, fontWeight: 800 }}>{person.name.slice(0,1)}</span>}
+                        </span>
+                        <strong style={{ display: "block", fontSize: 11, lineHeight: 1.35 }}>{person.name}</strong>
+                        <span style={{ display: "block", marginTop: 3, color: "#9da8ba", fontSize: 9, lineHeight: 1.3 }}>{person.character || "Acteur / actrice"}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : !castLoading && selected.cast?.length ? <p style={{ margin: 0, color: "#aeb7c7", fontSize: 12 }}>{selected.cast.join(" · ")}</p> : castLoading ? <p style={{ margin: 0, color: "#9da8ba", fontSize: 12 }}>Chargement des photos des acteurs…</p> : <p style={{ margin: 0, color: "#9da8ba", fontSize: 12 }}>Aucune photo de distribution disponible pour ce film.</p>}
+              </section>
+            )}
             <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.65fr) minmax(250px,1fr)", gap: 38, padding: "32px clamp(22px,5vw,64px) 42px" }}>
               <div>
                 <h3 style={{ margin: "0 0 10px", fontSize: 18 }}>Synopsis</h3>
@@ -439,6 +502,40 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
               </div>
             </div>
+            {selectedActorId !== null && (
+              <div style={{ position: "absolute", inset: 0, zIndex: 20, overflowY: "auto", padding: "clamp(18px,4vw,42px)", background: "rgba(8,11,18,.98)", backdropFilter: "blur(14px)" }}>
+                <button type="button" onClick={() => setSelectedActorId(null)} style={{ position: "sticky", top: 0, float: "right", zIndex: 2, width: 40, height: 40, border: "1px solid #ffffff45", borderRadius: "50%", background: "#202838", color: "#fff", cursor: "pointer" }} aria-label="Fermer le profil"><X size={19} /></button>
+                {actorLoading ? <p style={{ paddingTop: 70, textAlign: "center", color: "#c4cad5" }}>Chargement du profil…</p> :
+                  actorError ? <p style={{ paddingTop: 70, textAlign: "center", color: "#ff9aa8" }}>{actorError}</p> :
+                  actorData ? <>
+                    <div style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap", margin: "30px 0 26px" }}>
+                      <div style={{ width: 142, height: 176, flex: "0 0 142px", overflow: "hidden", borderRadius: 12, background: "#202838" }}>
+                        {actorData.profileUrl ? <img src={actorData.profileUrl} alt={actorData.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ display: "grid", placeItems: "center", height: "100%", color: "#cbd2df", fontSize: 42 }}>{actorData.name?.slice(0,1)}</div>}
+                      </div>
+                      <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+                        <p style={{ margin: "0 0 7px", color: "#f2a0a8", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>ACTEUR / ACTRICE</p>
+                        <h2 style={{ margin: "0 0 10px", fontSize: "clamp(24px,4vw,36px)" }}>{actorData.name}</h2>
+                        {actorData.knownFor && <p style={{ margin: "0 0 7px", color: "#c4cad5", fontSize: 12 }}>Connu(e) pour : {actorData.knownFor}</p>}
+                        {actorData.birthday && <p style={{ margin: "0 0 7px", color: "#9da8ba", fontSize: 11 }}>Naissance : {actorData.birthday}</p>}
+                        {actorData.placeOfBirth && <p style={{ margin: 0, color: "#9da8ba", fontSize: 11 }}>Lieu : {actorData.placeOfBirth}</p>}
+                      </div>
+                    </div>
+                    <h3 style={{ margin: "0 0 10px", fontSize: 17 }}>Biographie</h3>
+                    <p style={{ margin: "0 0 26px", color: "#c4cad5", fontSize: 13, lineHeight: 1.8, whiteSpace: "pre-line" }}>{actorData.biography || "Aucune biographie disponible."}</p>
+                    <h3 style={{ margin: "0 0 14px", fontSize: 18 }}>Films et séries</h3>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(112px,1fr))", gap: 13 }}>
+                      {(actorData.filmography || []).map((credit: any) => <div key={credit.type + credit.id} style={{ minWidth: 0 }}>
+                        <div style={{ aspectRatio: "2/3", overflow: "hidden", borderRadius: 8, background: "#202838" }}>
+                          {credit.posterUrl ? <img src={credit.posterUrl} alt={credit.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ display: "grid", placeItems: "center", height: "100%", color: "#9da8ba", padding: 8, textAlign: "center", fontSize: 11 }}>{credit.title}</div>}
+                        </div>
+                        <strong style={{ display: "block", marginTop: 6, color: "#fff", fontSize: 11, lineHeight: 1.35 }}>{credit.title}</strong>
+                        <span style={{ display: "block", marginTop: 3, color: "#9da8ba", fontSize: 9 }}>{[credit.year, credit.type].filter(Boolean).join(" · ")}</span>
+                        {credit.role && <span style={{ display: "block", marginTop: 3, color: "#b8c0ce", fontSize: 9 }}>Rôle : {credit.role}</span>}
+                      </div>)}
+                    </div>
+                  </> : null}
+              </div>
+            )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
             <style>{`.plex-detail-modal{scrollbar-width:none;-ms-overflow-style:none}.plex-detail-modal::-webkit-scrollbar{display:none;width:0;height:0}@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
