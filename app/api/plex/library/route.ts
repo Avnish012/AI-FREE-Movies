@@ -60,6 +60,41 @@ export async function GET(request: NextRequest) {
   try {
     const idToken = await getAdminUser(request);
     const { serverUrl, token } = await getPlexConfig(idToken);
+    const showKey = request.nextUrl.searchParams.get("show");
+    if (showKey) {
+      if (!/^\\d+$/.test(showKey)) throw new Error("Identifiant de série invalide.");
+      const seasonsResponse = await plexFetch(serverUrl, token, `/library/metadata/${encodeURIComponent(showKey)}/children`);
+      const seasonsData = await seasonsResponse.json();
+      const rawSeasons = seasonsData.MediaContainer?.Metadata || [];
+      const seasonItems = Array.isArray(rawSeasons) ? rawSeasons : [rawSeasons];
+      const seasons = [];
+      for (const season of seasonItems) {
+        if (String(season.type || "") !== "season") continue;
+        const episodesResponse = await plexFetch(serverUrl, token, `/library/metadata/${encodeURIComponent(String(season.ratingKey || ""))}/children`);
+        const episodesData = await episodesResponse.json();
+        const rawEpisodes = episodesData.MediaContainer?.Metadata || [];
+        const episodeItems = Array.isArray(rawEpisodes) ? rawEpisodes : [rawEpisodes];
+        seasons.push({
+          ratingKey: String(season.ratingKey || ""),
+          index: typeof season.index === "number" ? season.index : 0,
+          title: String(season.title || ""),
+          summary: String(season.summary || ""),
+          thumb: String(season.thumb || ""),
+          episodes: episodeItems.filter((episode: any) => String(episode.type || "") === "episode").map((episode: any) => ({
+            ratingKey: String(episode.ratingKey || ""),
+            index: typeof episode.index === "number" ? episode.index : 0,
+            title: String(episode.title || "Épisode"),
+            summary: String(episode.summary || ""),
+            duration: typeof episode.duration === "number" ? episode.duration : null,
+            thumb: String(episode.thumb || ""),
+            year: episode.year ? String(episode.year) : "",
+            rating: typeof episode.rating === "number" ? episode.rating : null,
+          })).sort((a: any, b: any) => a.index - b.index),
+        });
+      }
+      seasons.sort((a: any, b: any) => a.index - b.index);
+      return NextResponse.json({ seasons });
+    }
     const sectionsResponse = await plexFetch(serverUrl, token, "/library/sections");
     const sectionsData = await sectionsResponse.json();
     const rawSections = sectionsData.MediaContainer?.Directory || [];
