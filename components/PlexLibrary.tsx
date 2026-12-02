@@ -358,9 +358,15 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
                   {selected.library && <><span style={{ color: "#687184" }}>•</span><span>{selected.library}</span></>}
                   <span style={{ border: "1px solid #ffffff60", borderRadius: 4, padding: "3px 6px", fontSize: 9 }}>PLEX</span>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 13, color: "#ffc857" }} aria-label={selected.rating ? "Note " + (selected.rating / 2).toFixed(1) + " sur 5 étoiles" : "Note indisponible"}>
-                  {Array.from({ length: 5 }, (_, i) => <span key={i} style={{ fontSize: 17, color: selected.rating && i < Math.round(selected.rating / 2) ? "#ffc857" : "#687184" }}>★</span>)}
-                  <strong style={{ marginLeft: 5, color: "#fff", fontSize: 12 }}>{selected.rating ? (selected.rating / 2).toFixed(1) + "/5" : "Note non disponible"}</strong>
+                <div style={{ marginTop: 14, maxWidth: 330 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }} aria-label={selected.rating !== null ? "Note " + Math.round(selected.rating * 10) + " pour cent" : "Note indisponible"}>
+                    <div style={{ display: "flex", gap: 3, color: "#ffc857", filter: "drop-shadow(0 1px 5px #ffc85755)" }}>
+                      {Array.from({ length: 5 }, (_, i) => <span key={i} style={{ fontSize: 21, color: selected.rating !== null && i < Math.round(selected.rating / 2) ? "#ffc857" : "#566071" }}>★</span>)}
+                    </div>
+                    <strong style={{ color: "#fff", fontSize: 14 }}>{selected.rating !== null ? Math.round(selected.rating * 10) + "%" : "Note non disponible"}</strong>
+                    {selected.rating !== null && <span style={{ color: "#aeb7c7", fontSize: 11 }}>({(selected.rating / 2).toFixed(1)}/5)</span>}
+                  </div>
+                  {selected.rating !== null && <div style={{ height: 5, marginTop: 8, borderRadius: 99, overflow: "hidden", background: "#ffffff20" }}><div style={{ width: Math.max(0, Math.min(100, selected.rating * 10)) + "%", height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#f0a23c,#ffd76a)" }} /></div>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", marginTop: 22 }}>
                   <button type="button" onClick={() => { setPlayNotice(true); }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "linear-gradient(135deg,#f2a0a8,#df6675)", color: "#241116", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> Lire</button>
@@ -392,14 +398,21 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             {selected.type === "show" && (
               <section style={{ padding: "0 clamp(20px,5vw,58px) 34px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-                  <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Épisodes</h3>
-                  {seriesSeasons.length > 0 && <span style={{ color: "#9da8ba", fontSize: 11 }}>{seriesSeasons[activeSeason]?.episodes.length || 0} épisode(s)</span>}
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Saisons et épisodes</h3>
+                    <p style={{ margin: "5px 0 0", color: "#9da8ba", fontSize: 11 }}>{seriesSeasons.length} saison(s) · {selected.leafCount || seriesSeasons.reduce((sum, season) => sum + season.episodes.length, 0)} épisode(s) au total</p>
+                  </div>
+                  {seriesSeasons.length > 0 && <span style={{ color: "#f2a0a8", fontSize: 12, fontWeight: 800 }}>{seriesSeasons[activeSeason]?.episodes.length || 0} épisode(s) dans cette saison</span>}
                 </div>
                 {seasonsLoading ? <p style={{ color: "#aeb7c7", fontSize: 12 }}>Chargement des saisons et des épisodes…</p> :
                   seasonsError ? <p style={{ color: "#ff9aa8", fontSize: 12 }}>{seasonsError}</p> :
                   seriesSeasons.length === 0 ? <p style={{ color: "#aeb7c7", fontSize: 12 }}>Aucune saison trouvée dans Plex pour cette série.</p> : <>
-                    <div style={{ display: "flex", gap: 9, overflowX: "auto", paddingBottom: 12, marginBottom: 12 }}>
-                      {seriesSeasons.map((season, index) => <button key={season.ratingKey} type="button" onClick={() => setActiveSeason(index)} style={{ flex: "0 0 auto", padding: "10px 16px", border: activeSeason === index ? "1px solid #f09aa5" : "1px solid #ffffff24", borderRadius: 7, background: activeSeason === index ? "linear-gradient(135deg,#f2a0a8,#df6675)" : "#ffffff0c", color: activeSeason === index ? "#241116" : "#e7eaf0", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{season.title || (season.index === 0 ? "Spécial" : "Saison " + season.index)}</button>)}
+                    <p style={{ margin: "0 0 10px", color: "#c4cad5", fontSize: 12, fontWeight: 700 }}>Choisir une saison :</p>
+                    <div style={{ display: "flex", gap: 10, overflowX: "auto", padding: "3px 2px 14px", marginBottom: 12, scrollbarWidth: "none" }}>
+                      {seriesSeasons.map((season, index) => <button key={season.ratingKey} type="button" aria-pressed={activeSeason === index} onClick={() => setActiveSeason(index)} style={{ flex: "0 0 auto", minWidth: 112, padding: "12px 15px", border: activeSeason === index ? "2px solid #f2a0a8" : "1px solid #ffffff30", borderRadius: 10, background: activeSeason === index ? "linear-gradient(135deg,#f2a0a8,#df6675)" : "linear-gradient(145deg,#202838,#111722)", color: activeSeason === index ? "#241116" : "#f2f4f8", fontSize: 13, fontWeight: 900, cursor: "pointer", boxShadow: activeSeason === index ? "0 5px 18px #df667544" : "none" }}>
+                        <span style={{ display: "block" }}>{season.index === 0 ? "Spéciaux" : "Saison " + season.index}</span>
+                        <span style={{ display: "block", marginTop: 4, fontSize: 10, fontWeight: 600, opacity: .82 }}>{season.episodes.length} épisode(s)</span>
+                      </button>)}
                     </div>
                     <div style={{ display: "grid", gap: 10 }}>
                       {(seriesSeasons[activeSeason]?.episodes || []).map(episode => <article key={episode.ratingKey} style={{ display: "grid", gridTemplateColumns: "minmax(72px,128px) minmax(0,1fr)", gap: 14, alignItems: "center", padding: 10, border: "1px solid #ffffff14", borderRadius: 9, background: "#ffffff06" }}>
