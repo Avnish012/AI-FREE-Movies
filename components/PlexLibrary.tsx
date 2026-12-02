@@ -251,7 +251,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       </div>
       <div id={"plex-row-" + title.replace(/[^a-z0-9]/gi, "-")} className="plex-horizontal-row" style={{ display: "flex", gap: 16, overflowX: "auto", overflowY: "hidden", paddingBottom: 9, scrollSnapType: "x mandatory" }}>
         {rowItems.map((item, index) => <button key={item.ratingKey} type="button" onClick={() => { setPlayNotice(false); setSelected(item); }} style={{ flex: "0 0 180px", width: 180, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 9, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-          <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 5} /></div>
+          <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 5} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div>
           <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{item.year || item.library}</span></div>
         </button>)}
       </div>
@@ -317,7 +317,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(165px,1fr))", gap: 17 }}>{items.map((item, index) => (
               <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-                <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 8} /></div>
+                <div className="plex-card-art" style={{ position: "relative", aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 8} /><span className="plex-card-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span></div>
                 <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span></div>
               </button>
             ))}</div>
@@ -412,7 +412,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
           </section>
         </div>
       )}
-      <details style={{ margin: "22px 0 0", color: "#7f8999", fontSize: 10, lineHeight: 1.6 }}><summary style={{ cursor: "pointer", width: "fit-content", color: "#8e98a9" }}>Crédits</summary><p style={{ margin: "7px 0 0" }}>This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" style={{ color: "#aeb8c8", textDecoration: "underline" }}>TMDB</a></p></details>
+      <style>{`.plex-card-play{position:absolute;left:50%;top:50%;width:52px;height:52px;display:grid;place-items:center;transform:translate(-50%,-42%) scale(.82);border:2px solid rgba(255,255,255,.9);border-radius:50%;background:rgba(229,9,37,.92);color:#fff;opacity:0;box-shadow:0 5px 24px #0009;transition:opacity .18s ease,transform .18s ease;pointer-events:none}.plex-card-art:has(+ div){}.plex-card-art:hover .plex-card-play,.plex-card-art:focus-within .plex-card-play{opacity:1;transform:translate(-50%,-50%) scale(1)}button:hover .plex-card-play,button:focus-visible .plex-card-play{opacity:1;transform:translate(-50%,-50%) scale(1)}button:hover .plex-card-art img{transform:scale(1.045);transition:transform .25s ease}@media(hover:none){.plex-card-play{opacity:.95;transform:translate(-50%,-50%) scale(.9);width:44px;height:44px}}`}</style>\n      <details style={{ margin: "22px 0 0", color: "#7f8999", fontSize: 10, lineHeight: 1.6 }}><summary style={{ cursor: "pointer", width: "fit-content", color: "#8e98a9" }}>Crédits</summary><p style={{ margin: "7px 0 0" }}>This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" style={{ color: "#aeb8c8", textDecoration: "underline" }}>TMDB</a></p></details>
     </section>
   );
 }
