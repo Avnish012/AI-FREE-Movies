@@ -8,6 +8,7 @@ type PlexItem = {
   ratingKey: string;
   title: string;
   year: string;
+  addedAt: number;
   summary: string;
   genres: string[];
   thumb: string;
@@ -101,7 +102,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   ];
   const matchesGenre = (item: PlexItem, terms: string[]) => (item.genres || []).some(g => terms.some(term => g.toLowerCase().includes(term)));
   const popularItems = [...items].sort((a, b) => (b.rating || 0) - (a.rating || 0));
-  const recentItems = [...items].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+  const recentItems = [...items].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
   const renderRow = (title: string, rowItems: PlexItem[]) => rowItems.length ? (
     <section key={title} style={{ margin: "0 0 30px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 13 }}><h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>{title}</h2><span style={{ color: "#8993a5", fontSize: 10 }}>{rowItems.length} titres</span></div>
