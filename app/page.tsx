@@ -71,7 +71,7 @@ export default function Home() {
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [showAllEpisodes, setShowAllEpisodes] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileNotice, setProfileNotice] = useState("");\n  const [profileOpen, setProfileOpen] = useState(false);\n  const [profileNotice, setProfileNotice] = useState("");
+  const [profileNotice, setProfileNotice] = useState("");
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
