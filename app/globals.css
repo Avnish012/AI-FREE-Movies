@@ -437,3 +437,21 @@
 .af-player-right>button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:32px;min-width:32px;height:32px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;box-shadow:none;cursor:pointer;transition:background .2s,color .2s}
 .af-player-right>button:hover{background:#ffffff18;color:#ff5368}
 .af-player-right>button:focus-visible{outline:2px solid #ed1835;outline-offset:3px}
+
+
+/* Netflix-style Plex rows and sports hub on the homepage */
+.plex-horizontal-row{scrollbar-width:thin;scrollbar-color:#5b6474 transparent}
+.plex-horizontal-row::-webkit-scrollbar{height:6px}
+.plex-horizontal-row::-webkit-scrollbar-track{background:transparent}
+.plex-horizontal-row::-webkit-scrollbar-thumb{background:#ffffff30;border-radius:10px}
+.plex-horizontal-row>button{scroll-snap-align:start;transition:transform .2s,border-color .2s}
+.plex-horizontal-row>button:hover{transform:translateY(-4px);border-color:#e50925!important}
+.expo-home-row{margin:0 0 28px;padding:20px 0 23px;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.expo-home-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.expo-home-categories button{min-height:105px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:16px;border:1px solid #ffffff18;border-radius:9px;background:linear-gradient(135deg,#171d29,#0d111a);color:#fff;text-align:left;cursor:pointer;transition:.2s}
+.expo-home-categories button:hover{border-color:#e50925;background:linear-gradient(135deg,#26151d,#111722)}
+.expo-home-categories button>span{font-size:23px}
+.expo-home-categories button strong{font-size:13px}
+.expo-home-categories button small,.expo-home-note{color:#9da6b5;font-size:10px}
+.expo-home-note{margin:12px 0 0}
+@media(max-width:600px){.expo-home-categories{gap:7px}.expo-home-categories button{min-height:92px;padding:10px}.expo-home-categories button strong{font-size:11px}.expo-home-categories button small{font-size:9px}}
