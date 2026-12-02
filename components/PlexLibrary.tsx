@@ -69,7 +69,10 @@ type PlexItem = {
   genres: string[];
   directors?: string[];
   writers?: string[];
+  producers?: string[];
   cast?: string[];
+  countries?: string[];
+  originalTitle?: string;
   studio?: string;
   contentRating?: string;
   releaseDate?: string;
@@ -326,13 +329,13 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
 
       {selected && (
         <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: "clamp(8px,2.5vw,28px)", background: "rgba(0,0,0,.88)", backdropFilter: "blur(10px)" }}>
-          <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1040px,100%)", maxHeight: "92dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
+          <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1160px,100%)", maxHeight: "94dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 16, right: 16, zIndex: 5, display: "grid", placeItems: "center", width: 42, height: 42, border: "1px solid #ffffff45", borderRadius: "50%", background: "#080b12dd", color: "#fff", cursor: "pointer" }}><X size={21} /></button>
-            <div style={{ position: "relative", minHeight: "clamp(340px,48vw,500px)", background: "#080b12", overflow: "hidden" }}>
+            <div style={{ position: "relative", minHeight: "clamp(390px,52vw,560px)", background: "#080b12", overflow: "hidden" }}>
               {selected.thumb ? <PlexArtwork path={selected.art || selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /> : null}
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(9,12,19,.98) 0%,rgba(9,12,19,.82) 43%,rgba(9,12,19,.15) 100%),linear-gradient(0deg,#10141e 0%,transparent 48%)", pointerEvents: "none" }} />
-              <div style={{ position: "absolute", left: "clamp(20px,5vw,58px)", right: "clamp(20px,5vw,58px)", bottom: 34, maxWidth: 650 }}>
-                <div style={{ width: "min(460px,88%)", height: 125, display: "flex", alignItems: "flex-end", marginBottom: 16, filter: "drop-shadow(0 4px 12px #000)" }}>
+              <div style={{ position: "absolute", left: "clamp(20px,5vw,58px)", right: "clamp(20px,5vw,58px)", bottom: 34, maxWidth: 760 }}>
+                <div style={{ width: "min(520px,92%)", height: 145, display: "flex", alignItems: "flex-end", marginBottom: 16, filter: "drop-shadow(0 4px 12px #000)" }}>
                   <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="logo" onLoad={() => setLogoLoaded(true)} />
                 </div>
                 <p style={{ margin: "0 0 9px", color: "#ff647a", fontSize: 10, fontWeight: 800, letterSpacing: 2.2 }}>{isSports ? "REDIFFUSION SPORTIVE" : selected.type === "show" ? "SÉRIE" : "FILM"} · PLEX</p>
@@ -354,11 +357,11 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
                 </div>
               </div>
             </div>
-            <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(220px,1fr)", gap: 30, padding: "26px clamp(20px,5vw,58px) 36px" }}>
+            <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.65fr) minmax(250px,1fr)", gap: 38, padding: "32px clamp(22px,5vw,64px) 42px" }}>
               <div>
-                <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Synopsis</h3>
+                <h3 style={{ margin: "0 0 10px", fontSize: 18 }}>Synopsis</h3>
                 {selected.tagline && <p style={{ margin: "0 0 9px", color: "#e6a0aa", fontSize: 12, fontStyle: "italic" }}>{selected.tagline}</p>}
-                <p style={{ margin: 0, color: "#c4cad5", fontSize: 13, lineHeight: 1.85 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
+                <p style={{ margin: 0, color: "#c4cad5", fontSize: 14, lineHeight: 1.95 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
               </div>
               <div style={{ display: "grid", alignContent: "start", gap: 13, color: "#aeb7c7", fontSize: 12 }}>
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Genres</strong>{selected.genres?.length ? selected.genres.join(" · ") : "Non renseignés"}</div>
@@ -367,8 +370,11 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
                 {selected.releaseDate && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Date de sortie</strong>{selected.releaseDate}</div>}
                 {selected.studio && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Studio / Production</strong>{selected.studio}</div>}
                 {selected.directors?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>{selected.type === "show" ? "Créateurs / Réalisation" : "Réalisateur"}</strong>{selected.directors.join(" · ")}</div> : null}
+                {selected.originalTitle && selected.originalTitle !== selected.title ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Titre original</strong>{selected.originalTitle}</div> : null}
+                {selected.countries?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Pays d'origine</strong>{selected.countries.join(" · ")}</div> : null}
                 {selected.writers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Scénaristes</strong>{selected.writers.join(" · ")}</div> : null}
-                {selected.cast?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Avec</strong>{selected.cast.join(" · ")}</div> : null}
+                {selected.producers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Producteurs</strong>{selected.producers.join(" · ")}</div> : null}
+                {selected.cast?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Distribution</strong>{selected.cast.join(" · ")}</div> : null}
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
               </div>
             </div>
