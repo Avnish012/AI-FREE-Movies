@@ -22,3 +22,37 @@
 .empty-catalog{padding:38px 22px;border:1px solid #ffffff14;border-radius:8px;background:#ffffff05;color:#aeb4c0;font-size:13px;text-align:center}
 .films-page footer{max-width:1200px;margin-left:auto;margin-right:auto}
 @media(max-width:760px){.films-page{padding:95px 4% 0}.back-home{margin-bottom:27px}.films-page-top h1{font-size:39px}.films-intro{font-size:12px;line-height:1.6}.films-toolbar{gap:12px;margin-top:25px}.genre-label{width:100%}.genre-filters{gap:6px}.genre-chip{padding:7px 10px;font-size:10px}.films-catalog .poster{height:220px}.films-count{margin-left:0}}
+
+/* Films page layout refinements */
+.navbar{z-index:20}
+.films-page{padding-top:132px}
+.films-page-top{width:100%}
+.back-home{position:relative;z-index:1;min-height:38px;padding:0 12px;margin:0 0 28px;border:1px solid #ffffff24;border-radius:7px;background:#11151e}
+.back-home:hover{background:#1b2230}
+.films-toolbar{align-items:flex-start}
+.genre-filters{flex:1;min-width:0}
+.genre-chip{white-space:nowrap}
+@media(max-width:760px){
+  .navbar{position:absolute;top:0;left:0;right:0;height:68px;padding:0 4%;display:flex;gap:10px;background:linear-gradient(180deg,#080a10 70%,rgba(8,10,16,.92))}
+  .brand{font-size:16px;gap:5px}
+  .mobile-menu{margin-left:0;order:3;flex-shrink:0}
+  .nav-actions{margin-left:auto;gap:7px;min-width:0}
+  .profile{flex-shrink:0}
+  .films-page{padding:112px 4% 0}
+  .back-home{display:flex;width:max-content;max-width:100%;margin-bottom:25px}
+  .films-page-top h1{margin-top:12px;line-height:1.08}
+  .films-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:13px;padding:16px 0;margin-top:22px}
+  .genre-label{width:100%;font-size:12px}
+  .genre-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}
+  .genre-chip{width:100%;min-width:0;white-space:normal;text-align:center;min-height:38px;padding:9px 7px;line-height:1.25}
+  .films-count{margin:0;align-self:flex-end}
+  .films-catalog{margin-top:22px}
+  .films-catalog .poster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .films-catalog .poster{height:clamp(170px,58vw,245px)}
+}
+@media(max-width:360px){
+  .brand{font-size:14px}
+  .search-box:focus-within{right:82px;width:155px}
+  .genre-filters{grid-template-columns:1fr 1fr}
+  .genre-chip{font-size:10px}
+}
