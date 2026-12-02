@@ -368,9 +368,7 @@ export default function Home() {
           {active === "Accueil" && <PlexLibrary kind="movies" layout="hero" />}
 
 
-          {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Catalogue synchronisé depuis ton serveur Plex</small></div></div><span className="status-pill">BIBLIOTHÈQUE PLEX</span></section>}
-
-          <div className="content">
+          <div className={active === "Accueil" ? "content home-content" : "content"}>
             {active === "Ma liste" ? (
               <section className="movie-row">
                 <div className="section-heading"><h2>Ma liste</h2><span className="films-count">{saved.length} titre{saved.length > 1 ? "s" : ""}</span></div>
