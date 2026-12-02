@@ -335,3 +335,11 @@
 .auth-secure{display:flex;align-items:center;justify-content:center;gap:6px;padding-top:14px;border-top:1px solid #ffffff12;color:#788294;font-size:9px}
 .auth-footer{color:#626c7d;text-align:center;font-size:9px;line-height:1.6;padding-top:18px}
 @media(max-width:520px){.auth-page{padding:20px 14px 15px}.auth-card{padding:28px 21px 23px}.auth-brand{font-size:16px}.auth-back{font-size:10px}.auth-footer{max-width:290px}}
+
+
+.auth-loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:radial-gradient(ellipse at 50% 38%,#171b29 0,#0a0d15 55%,#07090e 100%);color:#aeb4c0;text-align:center}
+.auth-loading-mark{font:800 23px Manrope,sans-serif;letter-spacing:-.8px;color:#fff}
+.auth-loading-mark b{color:#e50925}
+.auth-loading-spinner{width:30px;height:30px;border:3px solid #ffffff20;border-top-color:#e50925;border-radius:50%;animation:authSpin 1s linear infinite}
+.auth-loading p{font-size:12px}
+.auth-loading-link{width:min(300px,100%);text-decoration:none}
