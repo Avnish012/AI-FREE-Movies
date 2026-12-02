@@ -28,7 +28,9 @@ export default function Home() {
   const [saved, setSaved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("Tous");
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [selectedFilm, setSelectedFilm] = useState<(typeof films[number] | typeof series[number]) | null>(null);\n  const [playNotice, setPlayNotice] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedFilm, setSelectedFilm] = useState<(typeof films[number] | typeof series[number]) | null>(null);
+  const [playNotice, setPlayNotice] = useState(false);
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
