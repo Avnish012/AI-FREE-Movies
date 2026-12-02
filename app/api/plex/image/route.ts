@@ -46,7 +46,11 @@ export async function GET(request: NextRequest) {
     const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(fields.iv?.stringValue || "", "base64"));
     decipher.setAuthTag(Buffer.from(fields.authTag?.stringValue || "", "base64"));
     const token = Buffer.concat([decipher.update(Buffer.from(fields.encryptedToken?.stringValue || "", "base64")), decipher.final()]).toString("utf8");
-    const upstream = await fetch(new URL(path, serverUrl), {
+    const imageUrl = new URL(path, serverUrl);
+    if (imageUrl.origin !== new URL(serverUrl).origin) {
+      return NextResponse.json({ error: "Adresse d'image Plex invalide." }, { status: 400 });
+    }
+    const upstream = await fetch(imageUrl, {
       headers: { "X-Plex-Token": token },
       signal: AbortSignal.timeout(15000), cache: "no-store",
     });
