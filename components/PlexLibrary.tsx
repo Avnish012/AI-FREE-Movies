@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 const artworkCache = new Map<string, string>();
 const artworkRequests = new Map<string, Promise<string | null>>();
-const tmdbArtworkCache = new Map<string, { posterUrl: string | null; backdropUrl: string | null }>();
-const tmdbArtworkRequests = new Map<string, Promise<{ posterUrl: string | null; backdropUrl: string | null } | null>>();
+const tmdbArtworkCache = new Map<string, { posterUrl: string | null; backdropUrl: string | null; logoUrl: string | null; rating: number | null }>();
+const tmdbArtworkRequests = new Map<string, Promise<{ posterUrl: string | null; backdropUrl: string | null; logoUrl: string | null; rating: number | null } | null>>();
 let libraryCache: { uid: string; expires: number; data: any } | null = null;
 let libraryRequest: { uid: string; promise: Promise<any> } | null = null;
 
@@ -75,11 +75,11 @@ type PlexItem = {
   library: string;
 };
 
-function PlexArtwork({ path, title, year, mediaType, priority = false, artwork = "poster" }: { path: string; title: string; year?: string; mediaType: "movie" | "tv"; priority?: boolean; artwork?: "poster" | "backdrop" }) {
+function PlexArtwork({ path, title, year, mediaType, priority = false, artwork = "poster" }: { path: string; title: string; year?: string; mediaType: "movie" | "tv"; priority?: boolean; artwork?: "poster" | "backdrop" | "logo" }) {
   const tmdbKey = mediaType + ":" + title.toLowerCase() + ":" + (year || "");
   const [src, setSrc] = useState(() => {
     const cached = tmdbArtworkCache.get(tmdbKey);
-    return (cached && (artwork === "backdrop" ? cached.backdropUrl : cached.posterUrl)) || (path ? artworkCache.get(path) : "") || "";
+    return (cached && (artwork === "backdrop" ? cached.backdropUrl : artwork === "logo" ? cached.logoUrl : cached.posterUrl)) || (path ? artworkCache.get(path) : "") || "";
   });
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +87,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
       if (!title) return;
       const cachedTmdb = tmdbArtworkCache.get(tmdbKey);
       if (cachedTmdb) {
-        const cachedUrl = artwork === "backdrop" ? cachedTmdb.backdropUrl : cachedTmdb.posterUrl;
+        const cachedUrl = artwork === "backdrop" ? cachedTmdb.backdropUrl : artwork === "logo" ? cachedTmdb.logoUrl : cachedTmdb.posterUrl;
         if (cachedUrl) { setSrc(cachedUrl); return; }
       }
       try {
@@ -101,6 +101,8 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
               return {
                 posterUrl: typeof data.posterUrl === "string" ? data.posterUrl : null,
                 backdropUrl: typeof data.backdropUrl === "string" ? data.backdropUrl : null,
+                logoUrl: typeof data.logoUrl === "string" ? data.logoUrl : null,
+                rating: typeof data.rating === "number" ? data.rating : null,
               };
             }).catch(() => null);
           tmdbArtworkRequests.set(tmdbKey, request);
@@ -108,7 +110,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
         const tmdbImages = await request;
         if (tmdbImages) {
           tmdbArtworkCache.set(tmdbKey, tmdbImages);
-          const tmdbUrl = artwork === "backdrop" ? tmdbImages.backdropUrl : tmdbImages.posterUrl;
+          const tmdbUrl = artwork === "backdrop" ? tmdbImages.backdropUrl : artwork === "logo" ? tmdbImages.logoUrl : tmdbImages.posterUrl;
           if (tmdbUrl) {
             if (!cancelled) setSrc(tmdbUrl);
             return;
@@ -116,7 +118,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
         }
       } catch { /* use Plex artwork as fallback */ }
       finally { tmdbArtworkRequests.delete(tmdbKey); }
-      if (!path) return;
+      if (artwork === "logo" || !path) return;
       const cached = artworkCache.get(path);
       if (cached) { if (!cancelled) setSrc(cached); return; }
       try {
@@ -130,7 +132,8 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
     void load();
     return () => { cancelled = true; };
   }, [path, title, year, mediaType, tmdbKey, artwork]);
-  return src ? <img src={src} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
+  if (artwork === "logo" && !src) return null;
+  return src ? <img src={src} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} style={{ width: "100%", height: "100%", objectFit: artwork === "logo" ? "contain" : "cover", display: "block" }} /> : (
     <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", color: "#7e899b", background: "linear-gradient(145deg,#202838,#0c111b)" }}>
       {title ? <Film size={30} /> : <Tv size={30} />}
     </div>
@@ -240,19 +243,48 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       )}
 
       {selected && (
-        <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: 18, background: "#000c", backdropFilter: "blur(8px)" }}>
-          <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" style={{ position: "relative", width: "min(620px,100%)", maxHeight: "88dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 12, background: "#111722", color: "#fff" }}>
-            <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 12, right: 12, zIndex: 2, display: "grid", placeItems: "center", width: 36, height: 36, border: "1px solid #ffffff35", borderRadius: "50%", background: "#090c13cc", color: "#fff" }}><X size={19} /></button>
-            <div style={{ position: "relative", height: 240, overflow: "hidden", background: "#080b12" }}>{selected.thumb ? <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /> : null}<div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg,#111722 0%,rgba(17,23,34,.08) 75%)", pointerEvents: "none" }} /></div>
-            <div style={{ padding: 22 }}>
-              <p style={{ margin: "0 0 8px", color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>{isSports ? "REDIFFUSION SPORTIVE PLEX" : isMovies ? "FILM PLEX" : "SÉRIE PLEX"}</p>
-              <h2 style={{ margin: "0 0 10px", fontSize: 25 }}>{selected.title}</h2>
-              <p style={{ color: "#9da6b5", fontSize: 11 }}>{[selected.year, isMovies ? formatDuration(selected.duration) : (selected.childCount ? selected.childCount + " saison(s)" : ""), selected.library].filter(Boolean).join(" · ")}</p>
-              <p style={{ color: "#d0d5de", fontSize: 13, lineHeight: 1.8 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
-              <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 13px", border: "1px solid #e45b7055", borderRadius: 7, color: "#ff9aa8", fontSize: 11 }}>
-                <Play size={15} /> Lecture Plex : prochaine étape
+        <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: "clamp(8px,2.5vw,28px)", background: "rgba(0,0,0,.88)", backdropFilter: "blur(10px)" }}>
+          <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1040px,100%)", maxHeight: "92dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
+            <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 16, right: 16, zIndex: 5, display: "grid", placeItems: "center", width: 42, height: 42, border: "1px solid #ffffff45", borderRadius: "50%", background: "#080b12dd", color: "#fff", cursor: "pointer" }}><X size={21} /></button>
+            <div style={{ position: "relative", minHeight: "clamp(340px,48vw,500px)", background: "#080b12", overflow: "hidden" }}>
+              {selected.thumb ? <PlexArtwork path={selected.art || selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /> : null}
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(9,12,19,.98) 0%,rgba(9,12,19,.82) 43%,rgba(9,12,19,.15) 100%),linear-gradient(0deg,#10141e 0%,transparent 48%)", pointerEvents: "none" }} />
+              <div style={{ position: "absolute", left: "clamp(20px,5vw,58px)", right: "clamp(20px,5vw,58px)", bottom: 34, maxWidth: 650 }}>
+                <div style={{ width: "min(390px,80%)", height: 105, display: "flex", alignItems: "flex-end", marginBottom: 16, filter: "drop-shadow(0 4px 12px #000)" }}>
+                  <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="logo" />
+                </div>
+                <p style={{ margin: "0 0 9px", color: "#ff647a", fontSize: 10, fontWeight: 800, letterSpacing: 2.2 }}>{isSports ? "REDIFFUSION SPORTIVE" : selected.type === "show" ? "SÉRIE" : "FILM"} · PLEX</p>
+                <h2 style={{ margin: "0 0 13px", fontSize: "clamp(27px,4vw,42px)", lineHeight: 1.08, letterSpacing: "-1px", textShadow: "0 2px 18px #000" }}>{selected.title}</h2>
+                <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", color: "#d6d9e1", fontSize: 12 }}>
+                  {selected.year && <span>{selected.year}</span>}
+                  {selected.year && <span style={{ color: "#687184" }}>•</span>}
+                  <span>{selected.type === "show" ? (selected.childCount ? selected.childCount + " saison(s)" : "Série") : formatDuration(selected.duration) || "Film"}</span>
+                  {selected.library && <><span style={{ color: "#687184" }}>•</span><span>{selected.library}</span></>}
+                  <span style={{ border: "1px solid #ffffff60", borderRadius: 4, padding: "3px 6px", fontSize: 9 }}>PLEX</span>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 13, color: "#ffc857" }} aria-label={selected.rating ? "Note " + (selected.rating / 2).toFixed(1) + " sur 5 étoiles" : "Note indisponible"}>
+                  {Array.from({ length: 5 }, (_, i) => <span key={i} style={{ fontSize: 17, color: selected.rating && i < Math.round(selected.rating / 2) ? "#ffc857" : "#687184" }}>★</span>)}
+                  <strong style={{ marginLeft: 5, color: "#fff", fontSize: 12 }}>{selected.rating ? (selected.rating / 2).toFixed(1) + "/5" : "Note non disponible"}</strong>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", marginTop: 22 }}>
+                  <button type="button" onClick={() => { setPlayNotice(true); }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "#f4f5f7", color: "#10131a", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> Lire</button>
+                  <button type="button" onClick={() => setSelected(null)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, padding: "0 20px", border: "1px solid #ffffff55", borderRadius: 7, background: "#ffffff17", color: "#fff", fontSize: 13, fontWeight: 700, backdropFilter: "blur(8px)" }}><Info size={17} /> Fermer les détails</button>
+                </div>
               </div>
             </div>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(220px,1fr)", gap: 30, padding: "26px clamp(20px,5vw,58px) 36px" }}>
+              <div>
+                <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Synopsis</h3>
+                <p style={{ margin: 0, color: "#c4cad5", fontSize: 13, lineHeight: 1.85 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
+              </div>
+              <div style={{ display: "grid", alignContent: "start", gap: 13, color: "#aeb7c7", fontSize: 12 }}>
+                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Genres</strong>{selected.genres?.length ? selected.genres.join(" · ") : "Non renseignés"}</div>
+                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Durée</strong>{selected.type === "show" ? (selected.leafCount ? selected.leafCount + " épisode(s)" : "Non renseignée") : formatDuration(selected.duration) || "Non renseignée"}</div>
+                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
+              </div>
+            </div>
+            {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
+            <style>{`@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
         </div>
       )}
