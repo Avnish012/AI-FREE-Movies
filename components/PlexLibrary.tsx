@@ -505,7 +505,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
               </div>
             </div>
             {selectedActorId !== null && (
-              <div style={{ position: "absolute", inset: 0, zIndex: 20, overflowY: "auto", padding: "clamp(18px,4vw,42px)", background: "rgba(8,11,18,.98)", backdropFilter: "blur(14px)" }}>
+              <div className="plex-actor-profile" style={{ position: "absolute", inset: 0, zIndex: 20, overflowY: "auto", overflowX: "hidden", scrollbarWidth: "none", msOverflowStyle: "none" as any, padding: "clamp(18px,4vw,42px)", background: "rgba(8,11,18,.98)", backdropFilter: "blur(14px)" }}>
                 <button type="button" onClick={() => setSelectedActorId(null)} style={{ position: "sticky", top: 0, float: "right", zIndex: 2, width: 40, height: 40, border: "1px solid #ffffff45", borderRadius: "50%", background: "#202838", color: "#fff", cursor: "pointer" }} aria-label="Fermer le profil"><X size={19} /></button>
                 {actorLoading ? <p style={{ paddingTop: 70, textAlign: "center", color: "#c4cad5" }}>Chargement du profil…</p> :
                   actorError ? <p style={{ paddingTop: 70, textAlign: "center", color: "#ff9aa8" }}>{actorError}</p> :
@@ -526,20 +526,34 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
                     <p style={{ margin: "0 0 26px", color: "#c4cad5", fontSize: 13, lineHeight: 1.8, whiteSpace: "pre-line" }}>{actorData.biography || "Aucune biographie disponible."}</p>
                     <h3 style={{ margin: "0 0 14px", fontSize: 18 }}>Films et séries</h3>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(112px,1fr))", gap: 13 }}>
-                      {(actorData.filmography || []).map((credit: any) => <div key={credit.type + credit.id} style={{ minWidth: 0 }}>
-                        <div style={{ aspectRatio: "2/3", overflow: "hidden", borderRadius: 8, background: "#202838" }}>
+                      {(actorData.filmography || []).map((credit: any) => {
+                      const matchingItem = items.find(item => item.type === (credit.type === "tv" ? "show" : "movie") && item.title.trim().toLocaleLowerCase("fr") === String(credit.title || "").trim().toLocaleLowerCase("fr"));
+                      return <button key={credit.type + credit.id} type="button" onClick={() => {
+                        if (matchingItem) {
+                          setSelectedActorId(null);
+                          setPlayNotice(false);
+                          setSelected(matchingItem);
+                        } else {
+                          setActorError("Ce titre n'est pas présent dans ta bibliothèque Plex.");
+                        }
+                      }} aria-label={"Ouvrir " + credit.title} style={{ minWidth: 0, padding: 0, border: "1px solid #ffffff18", borderRadius: 9, overflow: "hidden", background: "#111722", color: "#fff", textAlign: "left", cursor: "pointer" }}>
+                        <div style={{ aspectRatio: "2/3", overflow: "hidden", background: "#202838" }}>
                           {credit.posterUrl ? <img src={credit.posterUrl} alt={credit.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ display: "grid", placeItems: "center", height: "100%", color: "#9da8ba", padding: 8, textAlign: "center", fontSize: 11 }}>{credit.title}</div>}
                         </div>
-                        <strong style={{ display: "block", marginTop: 6, color: "#fff", fontSize: 11, lineHeight: 1.35 }}>{credit.title}</strong>
-                        <span style={{ display: "block", marginTop: 3, color: "#9da8ba", fontSize: 9 }}>{[credit.year, credit.type].filter(Boolean).join(" · ")}</span>
-                        {credit.role && <span style={{ display: "block", marginTop: 3, color: "#b8c0ce", fontSize: 9 }}>Rôle : {credit.role}</span>}
-                      </div>)}
+                        <span style={{ display: "block", padding: "7px 8px 9px" }}>
+                          <strong style={{ display: "block", color: "#fff", fontSize: 11, lineHeight: 1.35 }}>{credit.title}</strong>
+                          <span style={{ display: "block", marginTop: 3, color: "#9da8ba", fontSize: 9 }}>{[credit.year, credit.type === "tv" ? "Série" : "Film"].filter(Boolean).join(" · ")}</span>
+                          {credit.role && <span style={{ display: "block", marginTop: 3, color: "#b8c0ce", fontSize: 9 }}>Rôle : {credit.role}</span>}
+                          <span style={{ display: "block", marginTop: 5, color: matchingItem ? "#f2a0a8" : "#8e98a9", fontSize: 9 }}>{matchingItem ? "Voir les détails →" : "Hors bibliothèque Plex"}</span>
+                        </span>
+                      </button>;
+                    })}
                     </div>
                   </> : null}
               </div>
             )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
-            <style>{`.plex-detail-modal{scrollbar-width:none;-ms-overflow-style:none}.plex-detail-modal::-webkit-scrollbar{display:none;width:0;height:0}@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
+            <style>{`.plex-detail-modal,.plex-actor-profile{scrollbar-width:none!important;-ms-overflow-style:none!important}.plex-detail-modal::-webkit-scrollbar,.plex-actor-profile::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
         </div>
       )}
