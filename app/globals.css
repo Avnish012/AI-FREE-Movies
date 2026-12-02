@@ -132,3 +132,37 @@
 .episodes-more{display:block;margin:15px auto 0;border:0;background:none;color:#fff;font-size:12px;font-weight:700;padding:8px 14px}
 .episodes-empty{font-size:12px;color:var(--muted);padding:14px;background:#ffffff06;border-radius:7px}
 @media(max-width:600px){.episode-row{gap:9px;padding:8px}.episode-row>img{width:108px}.episode-copy p{font-size:10px}.episode-copy strong{font-size:11px}.episode-play{width:30px;height:30px}}
+
+
+/* Refined, roomier series episode panel */
+.movie-modal:has(.series-episodes){width:min(820px,100%)}
+.movie-modal:has(.series-episodes) .movie-modal-content{padding:26px 32px 32px}
+.series-episodes{margin-top:24px;padding-top:22px;overflow:hidden}
+.series-section-heading{margin-bottom:17px}
+.series-section-heading h3{font-size:19px;letter-spacing:-.3px}
+.season-tabs{display:flex;flex-wrap:wrap;gap:10px;width:100%;max-width:100%;overflow:visible;margin:0 0 20px;padding:2px 0 4px}
+.season-tab{flex:0 0 auto;min-width:112px;padding:11px 18px;border:1px solid #ffffff20;border-radius:8px;background:linear-gradient(180deg,#202633,#151a24);color:#d8dce5;font-size:12px;font-weight:700;letter-spacing:.15px;box-shadow:inset 0 1px #ffffff0a;transition:background .18s,border-color .18s,transform .18s}
+.season-tab:hover{border-color:#e5092580;background:#29212a;transform:translateY(-1px)}
+.season-tab.active{background:linear-gradient(135deg,#ed1734,#a90820);border-color:#ff5266;color:#fff;box-shadow:0 5px 18px #e5092530,inset 0 1px #ffffff30}
+.episode-list{gap:14px}
+.episode-row{min-height:116px;gap:18px;padding:12px;border:1px solid #ffffff16;border-radius:11px;background:linear-gradient(110deg,#191f2b,#121722);transition:border-color .18s,background .18s}
+.episode-row:hover{border-color:#ffffff35;background:linear-gradient(110deg,#202838,#151b27)}
+.episode-row>img{width:176px;aspect-ratio:16/9;border-radius:8px}
+.episode-copy>span{font-size:11px;letter-spacing:.2px}
+.episode-copy strong{font-size:14px;margin:7px 0}
+.episode-copy p{font-size:12px;line-height:1.6}
+.episode-play{width:40px;height:40px;background:#ffffff12}
+.episodes-more{margin-top:18px;padding:10px 18px;border:1px solid #ffffff20;border-radius:7px;background:#ffffff08;transition:background .2s,border-color .2s}
+.episodes-more:hover{background:#e5092520;border-color:#e5092580}
+@media(max-width:600px){
+  .movie-modal:has(.series-episodes){width:100%}
+  .movie-modal:has(.series-episodes) .movie-modal-content{padding:18px 15px 22px}
+  .season-tabs{gap:7px}
+  .season-tab{min-width:0;padding:10px 13px;font-size:11px}
+  .episode-row{min-height:92px;gap:10px;padding:8px}
+  .episode-row>img{width:118px}
+  .episode-copy>span{font-size:9px}
+  .episode-copy strong{font-size:11px;margin:4px 0}
+  .episode-copy p{font-size:10px;line-height:1.4}
+  .episode-play{width:32px;height:32px}
+}
