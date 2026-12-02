@@ -373,13 +373,6 @@ export default function Home() {
             <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
             <h1>Tous les films</h1>
             <p className="films-intro">Explorez notre sélection et trouvez votre prochain film préféré.</p>
-            <div className="films-toolbar">
-              <div className="genre-label"><SlidersHorizontal size={16} /> Filtrer par genre</div>
-              <div className="genre-filters">
-                {genres.map(item => <button key={item} className={genre === item ? "genre-chip selected" : "genre-chip"} onClick={() => setGenre(item)}>{item}</button>)}
-              </div>
-              <span className="films-count">{visibleFilms.length} film{visibleFilms.length > 1 ? "s" : ""}</span>
-            </div>
           </div>
           <PlexLibrary kind="movies" />
           <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Catalogue connecté à Plex</small></footer>
@@ -404,7 +397,7 @@ export default function Home() {
             </section>
           )}
 
-          {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Catalogue synchronisé depuis ton serveur Plex</small></div></div><span className="status-pill">PLEX NON CONNECTÉ</span></section>}
+          {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Catalogue synchronisé depuis ton serveur Plex</small></div></div><span className="status-pill">BIBLIOTHÈQUE PLEX</span></section>}
 
           <div className="content">
             {active === "Ma liste" ? (
@@ -415,8 +408,9 @@ export default function Home() {
                   : <div className="empty-catalog">Votre liste est vide pour le moment. Ajoutez des films avec le bouton +.</div>}
               </section>
             ) : active === "Séries" ? (
-              <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><PlexLibrary kind="series" /><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer></section>
-            ) : rows.map(row => {
+              <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><PlexLibrary kind="series" /><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Catalogue connecté à Plex</small></footer></section>
+            ) : <><PlexLibrary kind="movies" /><PlexLibrary kind="series" /></> /* Home catalog from Plex */}
+            {false && rows.map(row => {
               const items = row.items.filter(f => f.title.toLowerCase().includes(search.toLowerCase()));
               return <section className="movie-row" key={row.name}><div className="section-heading"><h2>{row.name}</h2><button onClick={() => setActive("Films")}>Tout explorer <span>›</span></button></div><div className="poster-grid">{items.map(posterCard)}</div></section>;
             })}
