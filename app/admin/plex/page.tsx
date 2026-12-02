@@ -18,6 +18,9 @@ export default function PlexAdminPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [pinId, setPinId] = useState("");
+  const [pinCode, setPinCode] = useState("");
+  const [authStarted, setAuthStarted] = useState(false);
 
   useEffect(() => onAuthStateChanged(auth, current => {
     setUser(current);
@@ -39,6 +42,51 @@ export default function PlexAdminPage() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Une erreur est survenue.");
     return data;
+  }
+
+  async function startPlexAuthorization() {
+    const authWindow = window.open("about:blank", "_blank");
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (!user) throw new Error("Connecte-toi à ton compte administrateur.");
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/plex/auth/start", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}` },
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de démarrer la connexion Plex.");
+      setPinId(String(data.pinId));
+      setPinCode(String(data.code));
+      setAuthStarted(true);
+      if (authWindow) authWindow.location.href = data.authUrl;
+      setMessage("Une page Plex s'est ouverte. Connecte-toi et autorise AI FREE MOVIES.");
+    } catch (err) {
+      if (authWindow) authWindow.close();
+      setError(err instanceof Error ? err.message : "Connexion Plex impossible.");
+    } finally { setBusy(false); }
+  }
+
+  async function finishPlexAuthorization() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (!user) throw new Error("Connecte-toi à ton compte administrateur.");
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/plex/auth/finish", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ pinId, code: pinCode }),
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Autorisation Plex impossible.");
+      if (!data.authorized) { setMessage(data.message); return; }
+      setAuthStarted(false);
+      setStatus({ connected: true });
+      setMessage(data.message || "Plex est connecté.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Connexion Plex impossible."); }
+    finally { setBusy(false); }
   }
 
   async function checkConnection() {
@@ -84,6 +132,23 @@ export default function PlexAdminPage() {
       {error && <div style={s.error}>{error}</div>}
       {message && <div style={s.success}>{message}</div>}
 
+      <section style={s.card}>
+        <div style={s.cardTitle}><PlugZap size={20}/><h2>Connexion officielle avec Plex</h2></div>
+        <p style={s.help}>Autorise AI FREE MOVIES depuis ton compte Plex. Ton token n'est pas demandé ni affiché dans cette page.</p>
+        {!authStarted ? (
+          <button style={s.primary} type="button" onClick={() => void startPlexAuthorization()} disabled={busy}>
+            {busy ? "Préparation..." : "Se connecter avec Plex"}
+          </button>
+        ) : (
+          <>
+            <p style={s.help}>Une page Plex s'est ouverte. Connecte-toi à ton compte et approuve AI FREE MOVIES. Reviens ensuite ici.</p>
+            <button style={s.primary} type="button" onClick={() => void finishPlexAuthorization()} disabled={busy}>
+              {busy ? "Vérification..." : "J'ai autorisé Plex"}
+            </button>
+          </>
+        )}
+      </section>
+
       <form onSubmit={saveConnection} style={s.card}>
         <div style={s.cardTitle}><PlugZap size={20}/><h2>Informations du serveur</h2></div>
         <label style={s.label}>Adresse HTTPS du serveur Plex
@@ -97,7 +162,7 @@ export default function PlexAdminPage() {
         <button style={s.primary} type="submit" disabled={busy}><Save size={16}/>{busy ? "Vérification et enregistrement..." : "Tester et enregistrer Plex"}</button>
       </form>
 
-      <aside style={s.note}><strong>Avant la première connexion</strong><p>La configuration nécessite une clé de chiffrement côté serveur nommée <code>PLEX_CONFIG_SECRET</code> dans les variables d’environnement Vercel. Nous la configurerons ensemble avant d’enregistrer ton token.</p></aside>
+      <aside style={s.note}><strong>Connexion sécurisée</strong><p>Après ton autorisation, le serveur récupère automatiquement les connexions annoncées par Plex et enregistre le token chiffré. La connexion nécessite que ton serveur Plex soit allumé et accessible depuis Internet.</p></aside>
     </section>
   </main>;
 }
