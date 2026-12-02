@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, sendPasswordResetEmail, signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import Link from "next/link";
+import VideoPlayer from "@/components/VideoPlayer";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
 
 const films = [
@@ -434,11 +435,12 @@ export default function Home() {
               <div className="movie-modal-meta"><span>{selectedFilm.year}</span><span>{selectedFilm.category}</span><span><Clock size={14} /> {selectedFilm.duration}</span></div>
             </div>
             <div className="movie-modal-content">
+              {playNotice && <VideoPlayer title={selectedFilm.title} src={null} />}
               <div className="movie-modal-actions">
                 <button className="primary-button" onClick={() => setPlayNotice(true)}><Play size={17} fill="currentColor" /> Lecture</button>
                 <button className={saved.includes(selectedFilm.title) ? "like-button liked" : "like-button"} onClick={() => toggleSaved(selectedFilm.title)}><Heart size={18} fill={saved.includes(selectedFilm.title) ? "currentColor" : "none"} /> {saved.includes(selectedFilm.title) ? "Aimé" : "J'aime"}</button>
               </div>
-              {playNotice && <p className="play-notice">La lecture sera disponible lorsque Plex sera connecté.</p>}
+              
               <div className="movie-rating"><span className="stars">{Array.from({length:5},(_,i)=><Star key={i} size={17} fill={i < Math.round(selectedFilm.rating) ? "currentColor" : "none"} />)}</span><strong>{selectedFilm.rating.toFixed(1)}/5</strong><small>Note de démonstration</small></div>
               <p className="movie-modal-description">{selectedFilm.description}</p>
               {series.some(item => item.title === selectedFilm.title) && (() => {
