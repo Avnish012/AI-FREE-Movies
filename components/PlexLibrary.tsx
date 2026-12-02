@@ -147,6 +147,8 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<PlexItem | null>(null);
   const [playNotice, setPlayNotice] = useState(false);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [playNotice, setPlayNotice] = useState(false);
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
 
@@ -157,7 +159,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       const user = auth.currentUser;
       if (!user) throw new Error("Connecte-toi pour voir ta bibliothèque Plex.");
       const data = await getPlexLibraryData(user, force);
-      setItems(isSports ? data.sports || [] : isMovies ? data.movies || [] : data.series || []);
+      setItems(layout === "hero" ? [...(data.movies || []), ...(data.series || [])] : isSports ? data.sports || [] : isMovies ? data.movies || [] : data.series || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
@@ -165,7 +167,16 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
     }
   }
 
-  useEffect(() => { void loadLibrary(); }, [kind]);
+  useEffect(() => { void loadLibrary(); }, [kind, layout]);
+
+  const heroItems = [...items].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  useEffect(() => {
+    if (layout !== "hero" || heroItems.length < 2) return;
+    const timer = window.setInterval(() => setHeroIndex(current => (current + 1) % heroItems.length), 7000);
+    return () => window.clearInterval(timer);
+  }, [layout, heroItems.length]);
+  useEffect(() => { setHeroIndex(0); }, [items.length]);
+  const heroItem = heroItems.length ? heroItems[heroIndex % heroItems.length] : null;
 
   const formatDuration = (milliseconds: number | null) => {
     if (!milliseconds) return "";
@@ -186,12 +197,19 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const popularItems = [...items].sort((a, b) => (b.rating || 0) - (a.rating || 0));
   const recentItems = [...items].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
   const renderRow = (title: string, rowItems: PlexItem[]) => rowItems.length ? (
-    <section key={title} style={{ margin: "0 0 30px" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 13 }}><h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>{title}</h2><span style={{ color: "#8993a5", fontSize: 10 }}>{rowItems.length} titres</span></div>
-      <div className="plex-horizontal-row" style={{ display: "flex", gap: 13, overflowX: "auto", overflowY: "hidden", paddingBottom: 9, scrollSnapType: "x mandatory" }}>
-        {rowItems.map((item, index) => <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ flex: "0 0 148px", width: 148, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
+    <section key={title} style={{ margin: "0 0 34px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 13 }}>
+        <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>{title}</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ color: "#8993a5", fontSize: 10 }}>{rowItems.length} titres</span>
+          <button type="button" aria-label={"Défiler " + title + " vers la gauche"} onClick={() => document.getElementById("plex-row-" + title.replace(/[^a-z0-9]/gi, "-"))?.scrollBy({ left: -520, behavior: "smooth" })} style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: "1px solid #ffffff24", borderRadius: "50%", background: "#ffffff12", color: "#fff" }}><ChevronLeft size={18} /></button>
+          <button type="button" aria-label={"Défiler " + title + " vers la droite"} onClick={() => document.getElementById("plex-row-" + title.replace(/[^a-z0-9]/gi, "-"))?.scrollBy({ left: 520, behavior: "smooth" })} style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: "1px solid #ffffff24", borderRadius: "50%", background: "#ffffff12", color: "#fff" }}><ChevronRight size={18} /></button>
+        </div>
+      </div>
+      <div id={"plex-row-" + title.replace(/[^a-z0-9]/gi, "-")} className="plex-horizontal-row" style={{ display: "flex", gap: 16, overflowX: "auto", overflowY: "hidden", paddingBottom: 9, scrollSnapType: "x mandatory" }}>
+        {rowItems.map((item, index) => <button key={item.ratingKey} type="button" onClick={() => { setPlayNotice(false); setSelected(item); }} style={{ flex: "0 0 180px", width: 180, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 9, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
           <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 5} /></div>
-          <div style={{ padding: "9px 9px 11px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 9 }}>{item.year || item.library}</span></div>
+          <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{item.year || item.library}</span></div>
         </button>)}
       </div>
     </section>
@@ -199,6 +217,26 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
 
   return (
     <section style={{ padding: "24px 0 45px", color: "#fff" }}>
+      {layout === "hero" ? (
+        <section className="plex-hero-banner">
+          {heroItem ? <>
+            <div className="plex-hero-art"><PlexArtwork path={heroItem.art || heroItem.thumb} title={heroItem.title} year={heroItem.year} mediaType={heroItem.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /></div>
+            <div className="plex-hero-shade" />
+            <div className="plex-hero-content">
+              <p className="plex-hero-kicker">À LA UNE · BIBLIOTHÈQUE PLEX</p>
+              <h1>{heroItem.title}</h1>
+              <div className="plex-hero-meta"><span>{heroItem.year || "Catalogue Plex"}</span><i /> <span>{heroItem.type === "show" ? "Série" : "Film"}</span><i /> <span>{heroItem.library}</span></div>
+              <p>{heroItem.summary || "Retrouve ce titre dans ta bibliothèque personnelle Plex."}</p>
+              <div className="plex-hero-actions">
+                <button type="button" onClick={() => { setPlayNotice(false); setSelected(heroItem); }}><Play size={18} fill="currentColor" /> Lire</button>
+                <button type="button" className="plex-hero-more" onClick={() => { setPlayNotice(false); setSelected(heroItem); }}><Info size={17} /> Détails</button>
+              </div>
+            </div>
+            {heroItems.length > 1 && <div className="plex-hero-arrows"><button type="button" aria-label="Titre précédent" onClick={() => setHeroIndex(i => (i - 1 + heroItems.length) % heroItems.length)}><ChevronLeft size={20}/></button><button type="button" aria-label="Titre suivant" onClick={() => setHeroIndex(i => (i + 1) % heroItems.length)}><ChevronRight size={20}/></button></div>}
+          </> : <div className="plex-hero-empty"><span>BIBLIOTHÈQUE PLEX</span><h1>Votre cinéma commence ici</h1><p>{error || "Les films et séries de Plex apparaîtront ici dès que le serveur sera connecté."}</p></div>}
+        </section>
+      ) : null}
+      {layout !== "hero" && <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 22 }}>
         <div>
           <p style={{ color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2, margin: "0 0 7px" }}>BIBLIOTHÈQUE PLEX</p>
@@ -226,15 +264,15 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
       ) : (
         <>
           {layout === "home" ? <>
-            {renderRow("Films à la une", items.slice(0, 12))}
-            {renderRow("Films populaires", popularItems.slice(0, 12))}
-            {renderRow("Films récemment ajoutés", recentItems.slice(0, 12))}
+            {renderRow("Films à la une", items.slice(0, 8))}
+            {renderRow("Films populaires", popularItems.slice(0, 8))}
+            {renderRow("Films récemment ajoutés", recentItems.slice(0, 8))}
             {renderRow("Animés", items.filter(item => matchesGenre(item, ["anime", "animation japonaise", "japanese animation"])))}
           </> : layout === "genres" ? <>
-            {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 18)))}
+            {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 10)))}
           </> : layout === "row" ? renderRow(isSports ? "Rediffusions sportives (Plex)" : isMovies ? "Films" : "Séries", items) : <>
             <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(135px,1fr))", gap: 17 }}>{items.map((item, index) => (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(165px,1fr))", gap: 17 }}>{items.map((item, index) => (
               <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
                 <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} year={item.year} mediaType={item.type === "show" ? "tv" : "movie"} priority={index < 8} /></div>
                 <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span></div>
@@ -244,7 +282,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         </>
       )}
 
-      {selected && (
+      </>}\n\n      {selected && (
         <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: "clamp(8px,2.5vw,28px)", background: "rgba(0,0,0,.88)", backdropFilter: "blur(10px)" }}>
           <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1040px,100%)", maxHeight: "92dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 16, right: 16, zIndex: 5, display: "grid", placeItems: "center", width: 42, height: 42, border: "1px solid #ffffff45", borderRadius: "50%", background: "#080b12dd", color: "#fff", cursor: "pointer" }}><X size={21} /></button>
@@ -269,7 +307,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
                   <strong style={{ marginLeft: 5, color: "#fff", fontSize: 12 }}>{selected.rating ? (selected.rating / 2).toFixed(1) + "/5" : "Note non disponible"}</strong>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", marginTop: 22 }}>
-                  <button type="button" onClick={() => { setPlayNotice(true); }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "#f4f5f7", color: "#10131a", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> Lire</button>
+                  <button type="button" onClick={() => { setPlayNotice(true); }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "linear-gradient(135deg,#f2a0a8,#df6675)", color: "#241116", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> Lire</button>
                   <button type="button" onClick={() => setSelected(null)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, padding: "0 20px", border: "1px solid #ffffff55", borderRadius: 7, background: "#ffffff17", color: "#fff", fontSize: 13, fontWeight: 700, backdropFilter: "blur(8px)" }}><Info size={17} /> Fermer les détails</button>
                 </div>
               </div>
