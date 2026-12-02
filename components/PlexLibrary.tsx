@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 const artworkCache = new Map<string, string>();
 const artworkRequests = new Map<string, Promise<string | null>>();
-const tmdbArtworkCache = new Map<string, string>();
-const tmdbArtworkRequests = new Map<string, Promise<string | null>>();
+const tmdbArtworkCache = new Map<string, { posterUrl: string | null; backdropUrl: string | null }>();
+const tmdbArtworkRequests = new Map<string, Promise<{ posterUrl: string | null; backdropUrl: string | null } | null>>();
 let libraryCache: { uid: string; expires: number; data: any } | null = null;
 let libraryRequest: { uid: string; promise: Promise<any> } | null = null;
 
@@ -75,15 +75,21 @@ type PlexItem = {
   library: string;
 };
 
-function PlexArtwork({ path, title, year, mediaType, priority = false }: { path: string; title: string; year?: string; mediaType: "movie" | "tv"; priority?: boolean }) {
+function PlexArtwork({ path, title, year, mediaType, priority = false, artwork = "poster" }: { path: string; title: string; year?: string; mediaType: "movie" | "tv"; priority?: boolean; artwork?: "poster" | "backdrop" }) {
   const tmdbKey = mediaType + ":" + title.toLowerCase() + ":" + (year || "");
-  const [src, setSrc] = useState(() => tmdbArtworkCache.get(tmdbKey) || (path ? artworkCache.get(path) : "") || "");
+  const [src, setSrc] = useState(() => {
+    const cached = tmdbArtworkCache.get(tmdbKey);
+    return (cached && (artwork === "backdrop" ? cached.backdropUrl : cached.posterUrl)) || (path ? artworkCache.get(path) : "") || "";
+  });
   useEffect(() => {
     let cancelled = false;
     async function load() {
       if (!title) return;
       const cachedTmdb = tmdbArtworkCache.get(tmdbKey);
-      if (cachedTmdb) { setSrc(cachedTmdb); return; }
+      if (cachedTmdb) {
+        const cachedUrl = artwork === "backdrop" ? cachedTmdb.backdropUrl : cachedTmdb.posterUrl;
+        if (cachedUrl) { setSrc(cachedUrl); return; }
+      }
       try {
         let request = tmdbArtworkRequests.get(tmdbKey);
         if (!request) {
@@ -91,15 +97,22 @@ function PlexArtwork({ path, title, year, mediaType, priority = false }: { path:
             .then(async response => {
               if (!response.ok) return null;
               const data = await response.json();
-              return typeof data.posterUrl === "string" && data.posterUrl ? data.posterUrl : null;
+              if (!data.found) return null;
+              return {
+                posterUrl: typeof data.posterUrl === "string" ? data.posterUrl : null,
+                backdropUrl: typeof data.backdropUrl === "string" ? data.backdropUrl : null,
+              };
             }).catch(() => null);
           tmdbArtworkRequests.set(tmdbKey, request);
         }
-        const tmdbUrl = await request;
-        if (tmdbUrl) {
-          tmdbArtworkCache.set(tmdbKey, tmdbUrl);
-          if (!cancelled) setSrc(tmdbUrl);
-          return;
+        const tmdbImages = await request;
+        if (tmdbImages) {
+          tmdbArtworkCache.set(tmdbKey, tmdbImages);
+          const tmdbUrl = artwork === "backdrop" ? tmdbImages.backdropUrl : tmdbImages.posterUrl;
+          if (tmdbUrl) {
+            if (!cancelled) setSrc(tmdbUrl);
+            return;
+          }
         }
       } catch { /* use Plex artwork as fallback */ }
       finally { tmdbArtworkRequests.delete(tmdbKey); }
@@ -116,7 +129,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false }: { path:
     }
     void load();
     return () => { cancelled = true; };
-  }, [path, title, year, mediaType, tmdbKey]);
+  }, [path, title, year, mediaType, tmdbKey, artwork]);
   return src ? <img src={src} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : (
     <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", color: "#7e899b", background: "linear-gradient(145deg,#202838,#0c111b)" }}>
       {title ? <Film size={30} /> : <Tv size={30} />}
@@ -230,7 +243,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
         <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: 18, background: "#000c", backdropFilter: "blur(8px)" }}>
           <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" style={{ position: "relative", width: "min(620px,100%)", maxHeight: "88dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 12, background: "#111722", color: "#fff" }}>
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 12, right: 12, zIndex: 2, display: "grid", placeItems: "center", width: 36, height: 36, border: "1px solid #ffffff35", borderRadius: "50%", background: "#090c13cc", color: "#fff" }}><X size={19} /></button>
-            <div style={{ height: 220, overflow: "hidden", background: "#080b12" }}>{selected.thumb ? <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority /> : null}</div>
+            <div style={{ position: "relative", height: 240, overflow: "hidden", background: "#080b12" }}>{selected.thumb ? <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /> : null}<div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg,#111722 0%,rgba(17,23,34,.08) 75%)", pointerEvents: "none" }} /></div>
             <div style={{ padding: 22 }}>
               <p style={{ margin: "0 0 8px", color: "#e45b70", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>{isSports ? "REDIFFUSION SPORTIVE PLEX" : isMovies ? "FILM PLEX" : "SÉRIE PLEX"}</p>
               <h2 style={{ margin: "0 0 10px", fontSize: 25 }}>{selected.title}</h2>
