@@ -33,9 +33,17 @@ export default function VideoPlayer({ title, src, subtitles = [], onClose }: Vid
   const [audioIndex, setAudioIndex] = useState("0");
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
     const handleFullscreen = () => setFullscreen(document.fullscreenElement === frameRef.current);
     document.addEventListener("fullscreenchange", handleFullscreen);
-    return () => document.removeEventListener("fullscreenchange", handleFullscreen);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreen);
+      document.body.style.overflow = previousOverflow;
+      document.body.style.overscrollBehavior = previousOverscroll;
+    };
   }, []);
 
   useEffect(() => {
@@ -110,14 +118,14 @@ export default function VideoPlayer({ title, src, subtitles = [], onClose }: Vid
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 10000, width: "100vw", height: "100dvh", background: "#05070b", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 10000, width: "100%", height: "100dvh", maxHeight: "100dvh", boxSizing: "border-box", background: "#05070b", display: "flex", flexDirection: "column", overflow: "hidden", overscrollBehavior: "none", touchAction: "pan-x" }}>
       <header style={{ flex: "0 0 auto", minHeight: 58, display: "flex", alignItems: "center", gap: 14, padding: "10px 18px", color: "#fff", background: "#0b0e15", borderBottom: "1px solid #ffffff1c" }}>
         <button type="button" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); onClose?.(); }} aria-label="Retour aux détails" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 13px", border: "1px solid #ffffff35", borderRadius: 8, background: "#ffffff12", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
           <ArrowLeft size={19} /> Retour
         </button>
         <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</strong>
       </header>
-      <section className="af-player" ref={frameRef} aria-label={"Lecteur vidéo : " + title} style={{ flex: "1 1 auto", minHeight: 0, width: "100%", height: "calc(100% - 58px)", display: "flex", flexDirection: "column", justifyContent: "center", background: "#05070b", borderRadius: 0 }}>
+      <section className="af-player" ref={frameRef} aria-label={"Lecteur vidéo : " + title} style={{ flex: "1 1 0", minHeight: 0, minWidth: 0, width: "100%", height: "auto", maxHeight: "100%", display: "flex", flexDirection: "column", justifyContent: "center", background: "#05070b", borderRadius: 0, overflow: "hidden", overscrollBehavior: "none" }}>
       {src ? (
         <video
           ref={videoRef}
