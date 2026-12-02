@@ -191,7 +191,7 @@ export default function Home() {
                 <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>{ui("Photo et informations", "Photo and information")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Paramètres"); setProfileOpen(false); setProfileNotice(""); }}><Settings size={17}/><span>{ui("Paramètres du compte", "Account settings")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>{ui("Mes favoris", "My Favorites")}</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("L’historique sera disponible lorsque le suivi de lecture sera installé.")}><History size={17}/><span>{ui("Historique de visionnage", "Watch History")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Historique de visionnage"); setProfileOpen(false); setProfileNotice(""); }}><History size={17}/><span>{ui("Historique de visionnage", "Watch History")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>{ui("Gérer les profils", "Manage Profiles")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("La qualité vidéo et les sous-titres seront configurables lorsque la lecture Plex sera active.")}><Languages size={17}/><span>{ui("Langue et qualité vidéo", "Language and video quality")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Paramètres"); setSettingsCategory("Compte et sécurité"); setProfileOpen(false); setProfileNotice(""); setSecurityNotice(""); }}><ShieldCheck size={17}/><span>{ui("Sécurité et appareils", "Security and devices")}</span><ChevronDown size={14}/></button>
@@ -205,7 +205,26 @@ export default function Home() {
         </div>
       </header>
 
-      {active === "Aide et support" ? (
+      {active === "Historique de visionnage" ? (
+        <section className="profile-page">
+          <div className="profile-page-heading">
+            <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
+            <h1>Historique de visionnage</h1>
+            <p>Retrouvez ici les films et les épisodes que vous avez regardés.</p>
+            <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
+          </div>
+          <div className="profile-editor" style={{display:"block"}}>
+            <div className="settings-panel-title"><div><h2>Votre activité</h2><p>Films et séries récemment regardés.</p></div><History size={23} /></div>
+            <div className="history-empty">
+              <div className="history-empty-icon"><History size={30} /></div>
+              <h3>Votre historique est vide</h3>
+              <p>Les titres apparaîtront ici automatiquement lorsque la lecture réelle sera activée et que le lecteur pourra enregistrer votre progression.</p>
+              <span className="status-pill">PLEX NON CONNECTÉ</span>
+            </div>
+            <div className="settings-info-card"><strong>Comment ça fonctionnera ?</strong><span>Lorsqu’un film ou un épisode sera lancé depuis le lecteur connecté, AI FREE Movies pourra enregistrer le titre, la date de lecture et votre progression pour vous permettre de reprendre plus tard.</span></div>
+          </div>
+        </section>
+      ) : active === "Aide et support" ? (
         <section className="profile-page">
           <div className="profile-page-heading">
             <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
