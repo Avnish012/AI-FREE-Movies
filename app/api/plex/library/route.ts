@@ -83,6 +83,7 @@ export async function GET(request: NextRequest) {
         ratingKey: String(item.ratingKey || ""),
         title: String(item.title || "Sans titre"),
         year: item.year ? String(item.year) : "",
+        addedAt: typeof item.addedAt === "number" ? item.addedAt : 0,
         summary: String(item.summary || ""),
         genres: Array.isArray(item.Genre) ? item.Genre.map((genre: any) => String(genre.tag || "")).filter(Boolean) : [],
         thumb: String(item.thumb || ""),
