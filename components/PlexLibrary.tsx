@@ -340,7 +340,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
 
       {selected && (
         <div onClick={() => setSelected(null)} style={{ position: "fixed", inset: 0, zIndex: 9000, display: "grid", placeItems: "center", padding: "clamp(8px,2.5vw,28px)", background: "rgba(0,0,0,.88)", backdropFilter: "blur(10px)" }}>
-          <section onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1160px,100%)", maxHeight: "94dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
+          <section className="plex-detail-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={selected.title} style={{ position: "relative", width: "min(1160px,100%)", maxHeight: "94dvh", overflow: "auto", border: "1px solid #ffffff20", borderRadius: 18, background: "#10141e", color: "#fff", boxShadow: "0 28px 100px #000b" }}>
             <button type="button" onClick={() => setSelected(null)} aria-label="Fermer" style={{ position: "absolute", top: 16, right: 16, zIndex: 5, display: "grid", placeItems: "center", width: 42, height: 42, border: "1px solid #ffffff45", borderRadius: "50%", background: "#080b12dd", color: "#fff", cursor: "pointer" }}><X size={21} /></button>
             <div style={{ position: "relative", minHeight: "clamp(390px,52vw,560px)", background: "#080b12", overflow: "hidden" }}>
               {selected.thumb ? <PlexArtwork path={selected.art || selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /> : null}
@@ -419,7 +419,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
               </section>
             )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
-            <style>{`@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
+            <style>{`.plex-detail-modal{scrollbar-width:none;-ms-overflow-style:none}.plex-detail-modal::-webkit-scrollbar{display:none;width:0;height:0}@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
         </div>
       )}
