@@ -5,6 +5,7 @@ import { onAuthStateChanged, sendPasswordResetEmail, signOut } from "firebase/au
 import { auth } from "@/lib/firebase";
 import Link from "next/link";
 import VideoPlayer from "@/components/VideoPlayer";
+import PlexLibrary from "@/components/PlexLibrary";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
 
 const films = [
@@ -380,9 +381,7 @@ export default function Home() {
               <span className="films-count">{visibleFilms.length} film{visibleFilms.length > 1 ? "s" : ""}</span>
             </div>
           </div>
-          <div className="films-catalog">
-            {visibleFilms.length > 0 ? <div className="poster-grid">{visibleFilms.map(posterCard)}</div> : <div className="empty-catalog">Aucun film ne correspond à votre recherche.</div>}
-          </div>
+          <PlexLibrary kind="movies" />
           <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer>
         </section>
       ) : (
@@ -416,7 +415,7 @@ export default function Home() {
                   : <div className="empty-catalog">Votre liste est vide pour le moment. Ajoutez des films avec le bouton +.</div>}
               </section>
             ) : active === "Séries" ? (
-              <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><div className="films-catalog"><div className="poster-grid">{series.filter(item => item.title.toLowerCase().includes(search.toLowerCase())).map(posterCard)}</div></div><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer></section>
+              <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><PlexLibrary kind="series" /><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer></section>
             ) : rows.map(row => {
               const items = row.items.filter(f => f.title.toLowerCase().includes(search.toLowerCase()));
               return <section className="movie-row" key={row.name}><div className="section-heading"><h2>{row.name}</h2><button onClick={() => setActive("Films")}>Tout explorer <span>›</span></button></div><div className="poster-grid">{items.map(posterCard)}</div></section>;
