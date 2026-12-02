@@ -31,6 +31,7 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 - [x] Rediffusions sportives chargées depuis la bibliothèque Plex lorsqu'elles sont classées dans les bibliothèques prises en charge.
 - [x] Lecteur vidéo personnalisé avec commandes lecture / pause, barre de progression, avance et retour de 10 secondes, volume, plein écran, choix audio et sous-titres.
 - [x] Optimisation du chargement des affiches Plex : chargement différé, priorité aux premières affiches, réutilisation des images déjà téléchargées, cache de bibliothèque et affiches redimensionnées avec cache HTTP.
+- [x] Recherche automatique des affiches de films et séries avec TMDB en priorité, avec les images Plex comme solution de secours.
 
 ### Fonctions présentes mais encore limitées ou en démonstration
 
@@ -67,7 +68,9 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 - Récupération du catalogue, des genres et des dates d'ajout via des routes serveur.
 - Protection des routes d'images par session Firebase.
 - Conservation chiffrée du jeton Plex côté serveur ; aucun jeton Plex ne doit être ajouté au code public.
-- Redimensionnement des affiches et cache plus long.
+- Recherche des affiches TMDB à partir du titre et de l'année, avec sélection prudente pour éviter les correspondances manifestement incorrectes.
+- TMDB est prioritaire pour les affiches ; Plex reste utilisé si TMDB ne trouve pas de résultat.
+- Redimensionnement des affiches Plex et cache plus long.
 - Chargement progressif des affiches et partage du cache entre les rangées de la page.
 
 ### Profil et paramètres
@@ -122,6 +125,7 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 
 - Les variables sensibles doivent être configurées dans les variables d'environnement du serveur / de Vercel.
 - PLEX_CONFIG_SECRET doit être une clé secrète robuste d'au moins 32 caractères.
+- Ajouter TMDB_API_KEY dans les variables d'environnement de Vercel (et dans .env.local en développement) pour activer la recherche d'affiches. Ne jamais inscrire la vraie clé dans GitHub.
 - Le jeton Plex est conservé chiffré côté serveur dans Firestore.
 - Ne jamais publier un jeton Plex, une clé Firebase privée, une clé de service ou un secret dans GitHub, dans le code navigateur ou dans une capture publique.
 - Les règles Firestore doivent être publiées et limiter l'écriture de la configuration Plex aux administrateurs autorisés.
