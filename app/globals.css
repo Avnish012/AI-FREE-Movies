@@ -489,3 +489,30 @@
  .plex-horizontal-row{gap:13px!important}
  .plex-horizontal-row>button{flex-basis:160px!important;width:160px!important}
 }
+
+
+/* Netflix-inspired home screen polish */
+.home-content{padding-top:12px}
+.home-content>.expo-home-row{margin:30px 0 38px}
+.home-content .expo-home-row .section-heading h2{font-size:20px}
+.home-content footer{margin-top:64px}
+.plex-horizontal-row{scrollbar-width:none;-ms-overflow-style:none;scroll-padding-left:8px}
+.plex-horizontal-row::-webkit-scrollbar{display:none}
+.plex-horizontal-row>button{scroll-snap-align:start;transition:transform .22s ease,border-color .22s ease;box-shadow:0 7px 22px #0005}
+.plex-horizontal-row>button:hover{transform:scale(1.045);z-index:2;border-color:#ffffff55!important}
+.plex-horizontal-row>button>div:last-child strong{font-size:13px!important}
+.plex-hero-banner{margin-top:0}
+.plex-hero-content{max-width:min(590px,78%)}
+.plex-hero-content h1{text-wrap:balance}
+@media(min-width:761px){
+  .home-content{padding-left:5.5%;padding-right:5.5%}
+  .home-content .plex-horizontal-row{gap:18px!important}
+}
+@media(max-width:760px){
+  .home-content{padding-top:5px}
+  .home-content>.expo-home-row{margin:24px 0 30px}
+  .plex-horizontal-row{gap:11px!important;padding-right:4px}
+  .plex-horizontal-row>button{flex-basis:145px!important;width:145px!important;border-radius:8px!important}
+  .plex-hero-banner{height:640px;min-height:640px}
+  .plex-hero-content{max-width:88%}
+}
