@@ -13,6 +13,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Plex credentials are stored encrypted by the server-side API only.
+    match /integrations/{integrationId} {
+      allow read, write: if isAdmin() && integrationId == 'plex';
+    }
+
     match /{collection}/{document=**} {
       allow read: if signedIn() &&
         collection in ['movies', 'series', 'anime', 'live', 'plexReplays', 'banners'];
