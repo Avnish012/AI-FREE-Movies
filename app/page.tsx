@@ -435,7 +435,7 @@ export default function Home() {
               <div className="movie-modal-meta"><span>{selectedFilm.year}</span><span>{selectedFilm.category}</span><span><Clock size={14} /> {selectedFilm.duration}</span></div>
             </div>
             <div className="movie-modal-content">
-              {playNotice && <VideoPlayer title={selectedFilm.title} src={null} />}
+              {playNotice && <VideoPlayer title={selectedFilm.title} src={null} onClose={() => setPlayNotice(false)} />}
               <div className="movie-modal-actions">
                 <button className="primary-button" onClick={() => setPlayNotice(true)}><Play size={17} fill="currentColor" /> Lecture</button>
                 <button className={saved.includes(selectedFilm.title) ? "like-button liked" : "like-button"} onClick={() => toggleSaved(selectedFilm.title)}><Heart size={18} fill={saved.includes(selectedFilm.title) ? "currentColor" : "none"} /> {saved.includes(selectedFilm.title) ? "Aimé" : "J'aime"}</button>
