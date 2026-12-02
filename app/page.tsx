@@ -72,6 +72,11 @@ export default function Home() {
   const [showAllEpisodes, setShowAllEpisodes] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
+  const [profileName, setProfileName] = useState("Utilisateur");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileSaved, setProfileSaved] = useState(false);
+  const profileInitial = profileName.trim().charAt(0).toUpperCase() || "A";
   const [settingsCategory, setSettingsCategory] = useState("Lecture");
   const [videoQuality, setVideoQuality] = useState("Automatique");
   const [audioLanguage, setAudioLanguage] = useState("Français");
@@ -114,11 +119,11 @@ export default function Home() {
           <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un titre..." /></label>
           <button className="icon-button" aria-label="Notifications"><Bell size={19} /></button>
           <div className="profile-menu-wrap">
-            <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>A</span><ChevronDown size={13} /></button>
+            <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>{profileInitial}</span><ChevronDown size={13} /></button>
             {profileOpen && <div className="profile-dropdown">
-              <div className="profile-dropdown-head"><div className="profile-avatar">A</div><div><strong>Mon compte</strong><span>Profil local · Démonstration</span></div></div>
+              <div className="profile-dropdown-head"><div className="profile-avatar">{profileInitial}</div><div><strong>{profileName}</strong><span>Profil local · Démonstration</span></div></div>
               <div className="profile-menu-list">
-                <button onClick={() => setProfileNotice("Mon profil : la personnalisation du nom et de la photo sera bientôt disponible.")}><UserRound size={17}/><span>Mon profil</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><UserRound size={17}/><span>Mon profil</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>Photo et informations</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Paramètres du compte : fonctionnalité à développer.")}><Settings size={17}/><span>Paramètres du compte</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>Mes favoris</span><ChevronDown size={14}/></button>
@@ -136,7 +141,29 @@ export default function Home() {
         </div>
       </header>
 
-      {active === "Paramètres" ? (
+      {active === "Mon profil" ? (
+        <section className="profile-page">
+          <div className="profile-page-heading">
+            <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
+            <h1>Mon profil</h1>
+            <p>Personnalisez les informations affichées sur votre espace cinéma.</p>
+            <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
+          </div>
+          <div className="profile-editor">
+            <div className="profile-editor-summary">
+              <div className="profile-editor-avatar">{profileInitial}</div>
+              <div><strong>{profileName}</strong><span>Profil local · Démonstration</span></div>
+            </div>
+            <div className="profile-form">
+              <label><span>Nom affiché</span><input value={profileName} onChange={event => { setProfileName(event.target.value); setProfileSaved(false); }} maxLength={40} placeholder="Votre nom" /></label>
+              <label><span>Adresse e-mail</span><input type="email" value={profileEmail} onChange={event => { setProfileEmail(event.target.value); setProfileSaved(false); }} placeholder="vous@exemple.com" /></label>
+              <label><span>À propos de moi</span><textarea value={profileBio} onChange={event => { setProfileBio(event.target.value); setProfileSaved(false); }} maxLength={180} rows={4} placeholder="Quelques mots sur vous (facultatif)..." /></label>
+              <div className="profile-form-actions"><span>{profileSaved ? "Modifications appliquées à cette session." : "Vos informations restent locales pour le moment."}</span><button className="primary-button" onClick={() => setProfileSaved(true)} disabled={!profileName.trim()}>Enregistrer</button></div>
+            </div>
+          </div>
+          <p className="profile-page-note">La photo personnalisée, la sauvegarde permanente et la synchronisation entre appareils seront ajoutées avec le système de comptes utilisateurs.</p>
+        </section>
+      ) : active === "Paramètres" ? (
         <section className="settings-page">
           <div className="settings-heading">
             <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
