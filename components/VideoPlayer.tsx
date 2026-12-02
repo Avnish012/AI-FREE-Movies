@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Maximize, Minimize, Pause, Play, Volume2, VolumeX, SkipBack, SkipForward } from "lucide-react";
+
+type VideoPlayerProps = {
+  title: string;
+  src: string | null;
+};
+
+export default function VideoPlayer({ title, src }: VideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(0.8);
+  const [muted, setMuted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFullscreen = () => setFullscreen(document.fullscreenElement === frameRef.current);
+    document.addEventListener("fullscreenchange", handleFullscreen);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreen);
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = volume;
+    video.muted = muted;
+  }, [volume, muted]);
+
+  const togglePlay = async () => {
+    const video = videoRef.current;
+    if (!video || !src) return;
+    if (video.paused) {
+      try { await video.play(); } catch { setPlaying(false); }
+    } else video.pause();
+  };
+
+  const seek = (seconds: number) => {
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.duration)) {
+      video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + seconds));
+    }
+  };
+
+  const formatTime = (value: number) => {
+    if (!Number.isFinite(value)) return "00:00";
+    const hours = Math.floor(value / 3600);
+    const minutes = Math.floor((value % 3600) / 60);
+    const seconds = Math.floor(value % 60);
+    return hours > 0
+      ? [hours, minutes, seconds].map(n => String(n).padStart(2, "0")).join(":")
+      : [minutes, seconds].map(n => String(n).padStart(2, "0")).join(":");
+  };
+
+  const toggleFullscreen = async () => {
+    if (!frameRef.current) return;
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await frameRef.current.requestFullscreen();
+  };
+
+  return (
+    <section className="af-player" ref={frameRef} aria-label={"Lecteur vidéo : " + title}>
+      {src ? (
+        <video
+          ref={videoRef}
+          className="af-player-video"
+          src={src}
+          playsInline
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
+          onLoadedMetadata={event => setDuration(event.currentTarget.duration)}
+          onEnded={() => setPlaying(false)}
+        />
+      ) : (
+        <div className="af-player-empty">
+          <div className="af-player-empty-mark"><Play size={30} fill="currentColor" /></div>
+          <strong>Votre lecteur AI FREE</strong>
+          <span>Le lien vidéo de « {title} » sera ajouté depuis le panneau administrateur.</span>
+          <small>LECTEUR PRÊT · SOURCE VIDÉO EN ATTENTE</small>
+        </div>
+      )}
+      <div className="af-player-controls">
+        <div className="af-player-progress">
+          <span>{formatTime(currentTime)}</span>
+          <input
+            aria-label="Position de lecture"
+            type="range"
+            min={0}
+            max={duration || 0}
+            step="0.1"
+            value={Math.min(currentTime, duration || 0)}
+            disabled={!src || !duration}
+            onChange={event => {
+              const next = Number(event.target.value);
+              if (videoRef.current) videoRef.current.currentTime = next;
+              setCurrentTime(next);
+            }}
+          />
+          <span>{formatTime(duration)}</span>
+        </div>
+        <div className="af-player-toolbar">
+          <div className="af-player-left">
+            <button type="button" aria-label={playing ? "Pause" : "Lecture"} disabled={!src} onClick={togglePlay}>{playing ? <Pause size={19} /> : <Play size={19} fill="currentColor" />}</button>
+            <button type="button" aria-label="Reculer de 10 secondes" disabled={!src} onClick={() => seek(-10)}><SkipBack size={18} /><small>10</small></button>
+            <button type="button" aria-label="Avancer de 10 secondes" disabled={!src} onClick={() => seek(10)}><SkipForward size={18} /><small>10</small></button>
+            <div className="af-player-volume">
+              <button type="button" aria-label={muted ? "Activer le son" : "Couper le son"} onClick={() => setMuted(value => !value)}>{muted || volume === 0 ? <VolumeX size={19} /> : <Volume2 size={19} />}</button>
+              <input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume} onChange={event => { setVolume(Number(event.target.value)); setMuted(false); }} />
+            </div>
+          </div>
+          <button type="button" aria-label={fullscreen ? "Quitter le plein écran" : "Plein écran"} onClick={toggleFullscreen}>{fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}</button>
+        </div>
+      </div>
+    </section>
+  );
+}
