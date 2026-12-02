@@ -366,3 +366,10 @@
 .help-faq summary:after{content:"+";color:#ff5368;font-size:19px;font-weight:400}
 .help-faq[open] summary:after{content:"−"}
 .help-faq p{margin:0;padding:0 18px 17px;color:#aeb5c2;font-size:11px;line-height:1.8}
+
+
+/* Watch history empty state */
+.history-empty{min-height:235px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 18px;border:1px dashed #ffffff20;border-radius:10px;margin-top:18px;background:radial-gradient(ellipse at center,#e5092510,transparent 68%)}
+.history-empty-icon{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#e5092518;color:#ff5368;margin-bottom:14px}
+.history-empty h3{font:700 17px Manrope,sans-serif;color:#fff;margin:0 0 8px}
+.history-empty p{max-width:490px;font-size:11px;line-height:1.8;color:#aeb5c2;margin:0 0 15px}
