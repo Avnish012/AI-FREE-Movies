@@ -1,14 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize, Minimize, Pause, Play, Volume2, VolumeX, SkipBack, SkipForward } from "lucide-react";
+import { Maximize, Minimize, Pause, Play, Volume2, VolumeX, SkipBack, SkipForward, Captions, Languages } from "lucide-react";
 
+type SubtitleTrack = { src: string; label: string; lang: string; isDefault?: boolean };
 type VideoPlayerProps = {
   title: string;
   src: string | null;
+  subtitles?: SubtitleTrack[];
 };
 
-export default function VideoPlayer({ title, src }: VideoPlayerProps) {
+type AudioTrackLike = { id: string; label?: string; language?: string; enabled: boolean };
+type AudioTrackListLike = {
+  length: number;
+  [index: number]: AudioTrackLike;
+  addEventListener?: (name: string, callback: () => void) => void;
+  removeEventListener?: (name: string, callback: () => void) => void;
+};
+
+export default function VideoPlayer({ title, src, subtitles = [] }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -17,6 +27,9 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
   const [volume, setVolume] = useState(0.8);
   const [muted, setMuted] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [subtitleIndex, setSubtitleIndex] = useState("-1");
+  const [audioTracks, setAudioTracks] = useState<{ index: number; label: string }[]>([]);
+  const [audioIndex, setAudioIndex] = useState("0");
 
   useEffect(() => {
     const handleFullscreen = () => setFullscreen(document.fullscreenElement === frameRef.current);
@@ -31,6 +44,43 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
     video.muted = muted;
   }, [volume, muted]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const syncTracks = () => {
+      const list = (video as HTMLVideoElement & { audioTracks?: AudioTrackListLike }).audioTracks;
+      if (!list) { setAudioTracks([]); return; }
+      const found = Array.from({ length: list.length }, (_, index) => {
+        const track = list[index];
+        const label = track.label || track.language || "Piste audio " + (index + 1);
+        return { index, label };
+      });
+      setAudioTracks(found);
+      const selected = Array.from({ length: list.length }, (_, index) => index).find(index => list[index].enabled);
+      if (selected !== undefined) setAudioIndex(String(selected));
+    };
+    syncTracks();
+    const list = (video as HTMLVideoElement & { audioTracks?: AudioTrackListLike }).audioTracks;
+    list?.addEventListener?.("addtrack", syncTracks);
+    return () => list?.removeEventListener?.("addtrack", syncTracks);
+  }, [src]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    Array.from(video.textTracks).forEach((track, index) => {
+      track.mode = String(index) === subtitleIndex ? "showing" : "disabled";
+    });
+  }, [subtitleIndex, subtitles.length]);
+
+  const changeAudio = (value: string) => {
+    setAudioIndex(value);
+    const video = videoRef.current;
+    const list = video && (video as HTMLVideoElement & { audioTracks?: AudioTrackListLike }).audioTracks;
+    if (!list) return;
+    Array.from({ length: list.length }, (_, index) => { list[index].enabled = String(index) === value; });
+  };
+
   const togglePlay = async () => {
     const video = videoRef.current;
     if (!video || !src) return;
@@ -41,9 +91,7 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
 
   const seek = (seconds: number) => {
     const video = videoRef.current;
-    if (video && Number.isFinite(video.duration)) {
-      video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + seconds));
-    }
+    if (video && Number.isFinite(video.duration)) video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + seconds));
   };
 
   const formatTime = (value: number) => {
@@ -51,9 +99,7 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
     const hours = Math.floor(value / 3600);
     const minutes = Math.floor((value % 3600) / 60);
     const seconds = Math.floor(value % 60);
-    return hours > 0
-      ? [hours, minutes, seconds].map(n => String(n).padStart(2, "0")).join(":")
-      : [minutes, seconds].map(n => String(n).padStart(2, "0")).join(":");
+    return hours > 0 ? [hours, minutes, seconds].map(n => String(n).padStart(2, "0")).join(":") : [minutes, seconds].map(n => String(n).padStart(2, "0")).join(":");
   };
 
   const toggleFullscreen = async () => {
@@ -73,9 +119,15 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
-          onLoadedMetadata={event => setDuration(event.currentTarget.duration)}
+          onLoadedMetadata={event => { setDuration(event.currentTarget.duration); }}
           onEnded={() => setPlaying(false)}
-        />
+        >
+          {subtitles.map((track, index) => (
+            <track key={track.src + track.lang} kind="subtitles" src={track.src} srcLang={track.lang} label={track.label} default={track.isDefault || false} onLoad={() => {
+              if (track.isDefault) setSubtitleIndex(String(index));
+            }} />
+          ))}
+        </video>
       ) : (
         <div className="af-player-empty">
           <div className="af-player-empty-mark"><Play size={30} fill="currentColor" /></div>
@@ -87,20 +139,11 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
       <div className="af-player-controls">
         <div className="af-player-progress">
           <span>{formatTime(currentTime)}</span>
-          <input
-            aria-label="Position de lecture"
-            type="range"
-            min={0}
-            max={duration || 0}
-            step="0.1"
-            value={Math.min(currentTime, duration || 0)}
-            disabled={!src || !duration}
-            onChange={event => {
-              const next = Number(event.target.value);
-              if (videoRef.current) videoRef.current.currentTime = next;
-              setCurrentTime(next);
-            }}
-          />
+          <input aria-label="Position de lecture" type="range" min={0} max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} disabled={!src || !duration} onChange={event => {
+            const next = Number(event.target.value);
+            if (videoRef.current) videoRef.current.currentTime = next;
+            setCurrentTime(next);
+          }} />
           <span>{formatTime(duration)}</span>
         </div>
         <div className="af-player-toolbar">
@@ -113,7 +156,20 @@ export default function VideoPlayer({ title, src }: VideoPlayerProps) {
               <input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume} onChange={event => { setVolume(Number(event.target.value)); setMuted(false); }} />
             </div>
           </div>
-          <button type="button" aria-label={fullscreen ? "Quitter le plein écran" : "Plein écran"} onClick={toggleFullscreen}>{fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}</button>
+          <div className="af-player-right">
+            <label className="af-player-track-select"><Languages size={15} /><span>Audio</span>
+              <select aria-label="Langue audio" value={audioIndex} disabled={audioTracks.length === 0} onChange={event => changeAudio(event.target.value)}>
+                {audioTracks.length === 0 ? <option value="0">Automatique</option> : audioTracks.map(track => <option key={track.index} value={track.index}>{track.label}</option>)}
+              </select>
+            </label>
+            <label className="af-player-track-select"><Captions size={15} /><span>Sous-titres</span>
+              <select aria-label="Sous-titres" value={subtitleIndex} disabled={!src || subtitles.length === 0} onChange={event => setSubtitleIndex(event.target.value)}>
+                <option value="-1">Désactivés</option>
+                {subtitles.map((track, index) => <option key={track.src + track.lang} value={index}>{track.label}</option>)}
+              </select>
+            </label>
+            <button type="button" aria-label={fullscreen ? "Quitter le plein écran" : "Plein écran"} onClick={toggleFullscreen}>{fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}</button>
+          </div>
         </div>
       </div>
     </section>
