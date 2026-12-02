@@ -173,7 +173,7 @@ export default function Home() {
         </nav>
         <div className="nav-actions">
           <span className="auth-nav-link auth-nav-status"><span className="auth-status-dot" />Connecté</span>
-          <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder={ui("Rechercher un titre...", "Search titles...")} /></label>
+          <label className={search ? "search-box search-box-active" : "search-box"}><Search size={18} /><input aria-label={ui("Rechercher des films et séries", "Search movies and series")} value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { setActive("Accueil"); setMenuOpen(false); } if (e.key === "Escape") setSearch(""); }} placeholder={ui("Titres, genres...", "Titles, genres...")} />{search && <button type="button" className="search-clear" aria-label="Effacer la recherche" onClick={() => setSearch("")}><X size={15}/></button>}</label>
           <button className="icon-button" aria-label="Notifications"><Bell size={19} /></button>
           <div className="profile-menu-wrap">
             <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>{profileInitial}</span><ChevronDown size={13} /></button>
@@ -198,7 +198,12 @@ export default function Home() {
         </div>
       </header>
 
-      {active === "Historique de visionnage" ? (
+      {search.trim() && ["Accueil", "Films", "Séries"].includes(active) ? (
+        <section className="search-results-page">
+          <div className="search-results-heading"><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Résultats pour « {search.trim()} »</h1><p>Films et séries de ta bibliothèque Plex</p></div>
+          <PlexLibrary kind="all" layout="grid" search={search} />
+        </section>
+      ) : active === "Historique de visionnage" ? (
         <section className="profile-page">
           <div className="profile-page-heading">
             <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
