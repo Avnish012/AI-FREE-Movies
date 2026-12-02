@@ -166,3 +166,27 @@
   .episode-copy p{font-size:10px;line-height:1.4}
   .episode-play{width:32px;height:32px}
 }
+
+
+/* Premium account profile dropdown */
+.profile-menu-wrap{position:relative;display:flex;align-items:center}
+.profile.profile-active{background:#3a4962;box-shadow:0 0 0 2px #e5092540}
+.profile{display:flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:34px;padding:0 7px;border:1px solid #ffffff24;transition:background .2s,border-color .2s,box-shadow .2s}
+.profile:hover{background:#35435a;border-color:#ffffff55}
+.profile-dropdown{position:absolute;top:calc(100% + 14px);right:0;width:292px;max-width:calc(100vw - 28px);padding:13px;background:rgba(17,21,30,.98);border:1px solid #ffffff20;border-radius:13px;box-shadow:0 22px 65px #000c;backdrop-filter:blur(18px);z-index:40;animation:profileDropIn .18s ease-out;transform-origin:top right}
+@keyframes profileDropIn{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.profile-dropdown-head{display:flex;align-items:center;gap:11px;padding:7px 7px 14px;border-bottom:1px solid #ffffff16}
+.profile-avatar{width:43px;height:43px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#34445e,#202b3d);border:1px solid #ffffff20;font:800 18px Manrope,sans-serif}
+.profile-dropdown-head strong,.profile-dropdown-head span{display:block}
+.profile-dropdown-head strong{font:700 13px Manrope,sans-serif}
+.profile-dropdown-head span{font-size:10px;color:var(--muted);margin-top:4px}
+.profile-menu-list{display:flex;flex-direction:column;gap:3px;padding:9px 0}
+.profile-menu-list button,.profile-logout{width:100%;min-height:39px;display:flex;align-items:center;gap:11px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#d8dce5;text-align:left;font-size:11px;transition:background .16s,color .16s}
+.profile-menu-list button:hover{background:#ffffff0d;color:#fff}
+.profile-menu-list button span,.profile-logout span{flex:1}
+.profile-menu-list button svg:last-child{transform:rotate(-90deg);color:#727b8c}
+.profile-menu-notice{margin:0 2px 9px;padding:10px;border:1px solid #e8b96e35;border-radius:7px;background:#e8b96e0d;color:#e8c98f;font-size:10px;line-height:1.55}
+.profile-logout{border-top:1px solid #ffffff16;border-radius:0;color:#ff8290;padding-top:9px;margin-top:2px}
+.profile-logout:hover{background:#ff315015}
+.profile-menu-foot{padding:10px 7px 2px;color:#697283;font-size:9px;letter-spacing:.3px}
+@media(max-width:760px){.profile-dropdown{right:-2px;top:calc(100% + 12px);width:285px}.profile{height:32px;min-width:32px}}
