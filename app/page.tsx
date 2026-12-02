@@ -409,7 +409,18 @@ export default function Home() {
               </section>
             ) : active === "Séries" ? (
               <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><PlexLibrary kind="series" /><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Catalogue connecté à Plex</small></footer></section>
-            ) : <><PlexLibrary kind="movies" /><PlexLibrary kind="series" /></> /* Home catalog from Plex */}
+            ) : <>
+              <PlexLibrary kind="movies" layout="home" />
+              {active === "Accueil" && <section className="expo-home-row">
+                <div className="section-heading"><h2>Sports en direct</h2><button onClick={() => setActive("Expo")}>Voir les sports <span>›</span></button></div>
+                <div className="expo-home-categories">
+                  {["Football", "Formule 1", "MMA"].map(sport => <button key={sport} onClick={() => { setExpoSport(sport); setExpoView("direct"); setActive("Expo"); }}><span>{sport === "Football" ? "⚽" : sport === "Formule 1" ? "🏎️" : "🥊"}</span><strong>{sport}</strong><small>Accéder aux directs</small></button>)}
+                </div>
+                <p className="expo-home-note">Les rediffusions sportives seront chargées depuis Plex dans l'onglet Rediffusions.</p>
+              </section>}
+              <PlexLibrary kind="series" layout="row" />
+              <PlexLibrary kind="movies" layout="genres" />
+            </> /* Netflix-style homepage rows from Plex */}
             {false && rows.map(row => {
               const items = row.items.filter(f => f.title.toLowerCase().includes(search.toLowerCase()));
               return <section className="movie-row" key={row.name}><div className="section-heading"><h2>{row.name}</h2><button onClick={() => setActive("Films")}>Tout explorer <span>›</span></button></div><div className="poster-grid">{items.map(posterCard)}</div></section>;
