@@ -148,7 +148,6 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const [selected, setSelected] = useState<PlexItem | null>(null);
   const [playNotice, setPlayNotice] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
-  const [playNotice, setPlayNotice] = useState(false);
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
 
@@ -216,7 +215,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   ) : null;
 
   return (
-    <section style={{ padding: "24px 0 45px", color: "#fff" }}>
+    <section style={{ padding: layout === "hero" ? 0 : "24px 0 45px", color: "#fff" }}>
       {layout === "hero" ? (
         <section className="plex-hero-banner">
           {heroItem ? <>
@@ -267,7 +266,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             {renderRow("Films à la une", items.slice(0, 8))}
             {renderRow("Films populaires", popularItems.slice(0, 8))}
             {renderRow("Films récemment ajoutés", recentItems.slice(0, 8))}
-            {renderRow("Animés", items.filter(item => matchesGenre(item, ["anime", "animation japonaise", "japanese animation"])))}
+            {renderRow("Animés", items.filter(item => matchesGenre(item, ["anime", "animation japonaise", "japanese animation"])).slice(0, 8))}
           </> : layout === "genres" ? <>
             {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 10)))}
           </> : layout === "row" ? renderRow(isSports ? "Rediffusions sportives (Plex)" : isMovies ? "Films" : "Séries", items) : <>
