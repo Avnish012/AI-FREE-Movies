@@ -111,7 +111,7 @@ export default function Home() {
         <button className="brand brand-button" onClick={() => setActive("Accueil")}><span>AI FREE</span><b>MOVIES</b></button>
         <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu"><Menu /></button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-          {["Accueil", "Films", "Séries", "Ma liste", "Paramètres"].map(item => (
+          {["Accueil", "Films", "Séries", "Ma liste"].map(item => (
             <button key={item} className={active === item ? "nav-item active" : "nav-item"} onClick={() => { setActive(item); setMenuOpen(false); }}>{item}</button>
           ))}
         </nav>
@@ -125,7 +125,7 @@ export default function Home() {
               <div className="profile-menu-list">
                 <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><UserRound size={17}/><span>Mon profil</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>Photo et informations</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("Paramètres du compte : fonctionnalité à développer.")}><Settings size={17}/><span>Paramètres du compte</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Paramètres"); setProfileOpen(false); setProfileNotice(""); }}><Settings size={17}/><span>Paramètres du compte</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>Mes favoris</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("L’historique sera disponible lorsque le suivi de lecture sera installé.")}><History size={17}/><span>Historique de visionnage</span><ChevronDown size={14}/></button>
                 <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>Gérer les profils</span><ChevronDown size={14}/></button>
