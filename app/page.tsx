@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import Link from "next/link";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
@@ -100,6 +100,16 @@ export default function Home() {
     f.title.toLowerCase().includes(search.toLowerCase())
   );
 
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      setProfileOpen(false);
+      setProfileNotice("");
+    } catch {
+      setProfileNotice("La déconnexion a échoué. Vérifiez votre connexion Internet et réessayez.");
+    }
+  };
+
   const toggleSaved = (title: string) => {
     setSaved(current => current.includes(title) ? current.filter(item => item !== title) : [...current, title]);
   };
@@ -128,7 +138,7 @@ export default function Home() {
           ))}
         </nav>
         <div className="nav-actions">
-          <Link href="/login" className="auth-nav-link">Connexion</Link>
+          <span className="auth-nav-link auth-nav-status"><span className="auth-status-dot" />Connecté</span>
           <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder={ui("Rechercher un titre...", "Search titles...")} /></label>
           <button className="icon-button" aria-label="Notifications"><Bell size={19} /></button>
           <div className="profile-menu-wrap">
@@ -147,7 +157,7 @@ export default function Home() {
                 <button onClick={() => setProfileNotice("Le centre d’aide sera ajouté prochainement.")}><CircleHelp size={17}/><span>{ui("Aide et support", "Help and Support")}</span><ChevronDown size={14}/></button>
               </div>
               {profileNotice && <p className="profile-menu-notice">{profileNotice}</p>}
-              <button className="profile-logout" onClick={() => setProfileNotice("La déconnexion sera disponible après la mise en place des comptes utilisateurs.")}><LogOut size={17}/><span>{ui("Se déconnecter", "Sign out")}</span></button>
+              <button className="profile-logout" onClick={handleLogout}><LogOut size={17}/><span>{ui("Se déconnecter", "Sign out")}</span></button>
               <div className="profile-menu-foot">AI FREE MOVIES · Version de démonstration</div>
             </div>}
           </div>
