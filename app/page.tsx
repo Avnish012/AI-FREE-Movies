@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera } from "lucide-react";
+import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera } from "lucide-react";
 
 const films = [
   { title: "The Last Horizon", category: "Science-fiction", year: "2026", rating: 4.8, duration: "2 h 08", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=900&q=85", description: "Aux confins de l'espace, une mission inattendue va changer le destin de l'humanité." },
@@ -69,7 +69,9 @@ export default function Home() {
   const [selectedFilm, setSelectedFilm] = useState<(typeof films[number] | typeof series[number]) | null>(null);
   const [playNotice, setPlayNotice] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState(1);
-  const [showAllEpisodes, setShowAllEpisodes] = useState(false);\n  const [profileOpen, setProfileOpen] = useState(false);\n  const [profileNotice, setProfileNotice] = useState("");
+  const [showAllEpisodes, setShowAllEpisodes] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");\n  const [profileOpen, setProfileOpen] = useState(false);\n  const [profileNotice, setProfileNotice] = useState("");
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
@@ -104,8 +106,26 @@ export default function Home() {
         <div className="nav-actions">
           <label className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un titre..." /></label>
           <button className="icon-button" aria-label="Notifications"><Bell size={19} /></button>
-          <button className="profile">A</button>
-          <ChevronDown size={15} />
+          <div className="profile-menu-wrap">
+            <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>A</span><ChevronDown size={13} /></button>
+            {profileOpen && <div className="profile-dropdown">
+              <div className="profile-dropdown-head"><div className="profile-avatar">A</div><div><strong>Mon compte</strong><span>Profil local · Démonstration</span></div></div>
+              <div className="profile-menu-list">
+                <button onClick={() => setProfileNotice("Mon profil : la personnalisation du nom et de la photo sera bientôt disponible.")}><UserRound size={17}/><span>Mon profil</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>Photo et informations</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Paramètres du compte : fonctionnalité à développer.")}><Settings size={17}/><span>Paramètres du compte</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>Mes favoris</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("L’historique sera disponible lorsque le suivi de lecture sera installé.")}><History size={17}/><span>Historique de visionnage</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Les profils adulte et enfant seront ajoutés avec le système multi-profils.")}><MonitorPlay size={17}/><span>Gérer les profils</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("La qualité vidéo et les sous-titres seront configurables lorsque la lecture Plex sera active.")}><Languages size={17}/><span>Langue et qualité vidéo</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("La gestion des appareils et la sécurité nécessitent un compte connecté.")}><ShieldCheck size={17}/><span>Sécurité et appareils</span><ChevronDown size={14}/></button>
+                <button onClick={() => setProfileNotice("Le centre d’aide sera ajouté prochainement.")}><CircleHelp size={17}/><span>Aide et support</span><ChevronDown size={14}/></button>
+              </div>
+              {profileNotice && <p className="profile-menu-notice">{profileNotice}</p>}
+              <button className="profile-logout" onClick={() => setProfileNotice("La déconnexion sera disponible après la mise en place des comptes utilisateurs.")}><LogOut size={17}/><span>Se déconnecter</span></button>
+              <div className="profile-menu-foot">AI FREE MOVIES · Version de démonstration</div>
+            </div>}
+          </div>
         </div>
       </header>
 
