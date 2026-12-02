@@ -10,6 +10,13 @@ const films = [
   { title: "Blue Planet", category: "Documentaire", year: "2024", rating: 4.7, duration: "1 h 30", image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900&q=85", description: "Explorez les merveilles cachées de notre planète." }
 ];
 
+const series = [
+  { title: "Beyond the Stars", category: "Science-fiction", year: "2026", rating: 4.8, duration: "2 saisons", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=900&q=85", description: "Une équipe d'explorateurs découvre des mondes inconnus et des secrets qui pourraient changer l'avenir." },
+  { title: "The Hidden Valley", category: "Aventure", year: "2025", rating: 4.6, duration: "3 saisons", image: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=900&q=85", description: "Dans une vallée isolée, une petite communauté doit faire face à des mystères anciens." },
+  { title: "Midnight Files", category: "Thriller", year: "2025", rating: 4.4, duration: "1 saison", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85", description: "Une enquêtrice suit des affaires étranges qui semblent toutes liées." },
+  { title: "Ocean Worlds", category: "Documentaire", year: "2024", rating: 4.9, duration: "2 saisons", image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=900&q=85", description: "Une exploration spectaculaire des océans et de leurs créatures." }
+];
+
 const rows = [
   { name: "Reprendre la lecture", items: films.slice(0, 3) },
   { name: "Tendances du moment", items: [...films].reverse() },
@@ -21,7 +28,7 @@ export default function Home() {
   const [saved, setSaved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("Tous");
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [selectedFilm, setSelectedFilm] = useState<typeof films[number] | null>(null);\n  const [playNotice, setPlayNotice] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);\n  const [selectedFilm, setSelectedFilm] = useState<(typeof films[number] | typeof series[number]) | null>(null);\n  const [playNotice, setPlayNotice] = useState(false);
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
@@ -33,7 +40,7 @@ export default function Home() {
     setSaved(current => current.includes(title) ? current.filter(item => item !== title) : [...current, title]);
   };
 
-  const posterCard = (film: typeof films[number]) => (
+  const posterCard = (film: typeof films[number] | typeof series[number]) => (
     <article className="poster-card" key={film.title} onClick={() => { setSelectedFilm(film); setPlayNotice(false); }}>
       <div className="poster" style={{ backgroundImage: "url(" + film.image + ")" }}>
         <button className="quick-add" aria-label="Ajouter à ma liste" onClick={(event) => { event.stopPropagation(); toggleSaved(film.title); }}>{saved.includes(film.title) ? <Check size={17} /> : <Plus size={17} />}</button>
@@ -112,7 +119,7 @@ export default function Home() {
                   : <div className="empty-catalog">Votre liste est vide pour le moment. Ajoutez des films avec le bouton +.</div>}
               </section>
             ) : active === "Séries" ? (
-              <section className="movie-row"><div className="section-heading"><h2>Séries</h2></div><div className="empty-catalog">La rubrique Séries sera bientôt disponible.</div></section>
+              <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><div className="films-catalog"><div className="poster-grid">{series.filter(item => item.title.toLowerCase().includes(search.toLowerCase())).map(posterCard)}</div></div><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer></section>
             ) : rows.map(row => {
               const items = row.items.filter(f => f.title.toLowerCase().includes(search.toLowerCase()));
               return <section className="movie-row" key={row.name}><div className="section-heading"><h2>{row.name}</h2><button onClick={() => setActive("Films")}>Tout explorer <span>›</span></button></div><div className="poster-grid">{items.map(posterCard)}</div></section>;
