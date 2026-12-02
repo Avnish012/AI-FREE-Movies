@@ -65,7 +65,14 @@ type PlexItem = {
   year: string;
   addedAt: number;
   summary: string;
+  tagline?: string;
   genres: string[];
+  directors?: string[];
+  writers?: string[];
+  cast?: string[];
+  studio?: string;
+  contentRating?: string;
+  releaseDate?: string;
   thumb: string;
   art: string;
   duration: number | null;
@@ -350,11 +357,18 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
             <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(220px,1fr)", gap: 30, padding: "26px clamp(20px,5vw,58px) 36px" }}>
               <div>
                 <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Synopsis</h3>
+                {selected.tagline && <p style={{ margin: "0 0 9px", color: "#e6a0aa", fontSize: 12, fontStyle: "italic" }}>{selected.tagline}</p>}
                 <p style={{ margin: 0, color: "#c4cad5", fontSize: 13, lineHeight: 1.85 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
               </div>
               <div style={{ display: "grid", alignContent: "start", gap: 13, color: "#aeb7c7", fontSize: 12 }}>
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Genres</strong>{selected.genres?.length ? selected.genres.join(" · ") : "Non renseignés"}</div>
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Durée</strong>{selected.type === "show" ? (selected.leafCount ? selected.leafCount + " épisode(s)" : "Non renseignée") : formatDuration(selected.duration) || "Non renseignée"}</div>
+                {selected.contentRating && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Classification</strong>{selected.contentRating}</div>}
+                {selected.releaseDate && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Date de sortie</strong>{selected.releaseDate}</div>}
+                {selected.studio && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Studio / Production</strong>{selected.studio}</div>}
+                {selected.directors?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>{selected.type === "show" ? "Créateurs / Réalisation" : "Réalisateur"}</strong>{selected.directors.join(" · ")}</div> : null}
+                {selected.writers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Scénaristes</strong>{selected.writers.join(" · ")}</div> : null}
+                {selected.cast?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Avec</strong>{selected.cast.join(" · ")}</div> : null}
                 <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
               </div>
             </div>
