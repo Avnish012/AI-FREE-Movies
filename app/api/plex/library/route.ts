@@ -98,7 +98,11 @@ export async function GET(request: NextRequest) {
       else series.push(...normalized);
     }
 
-    return NextResponse.json({ connected: true, serverName: sectionsData.MediaContainer?.friendlyName || "Plex", movies, series });
+    const sports = [...movies, ...series].filter((item: any) =>
+      (item.genres || []).some((genre: string) => /sport|football|soccer|formula|racing|mma|boxing|basketball/i.test(genre)) ||
+      /sport|football|formula|mma/i.test(item.library || "")
+    );
+    return NextResponse.json({ connected: true, serverName: sectionsData.MediaContainer?.friendlyName || "Plex", movies, series, sports });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Chargement de la bibliothèque Plex impossible." }, { status: 400 });
   }
