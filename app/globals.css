@@ -373,3 +373,25 @@
 .history-empty-icon{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#e5092518;color:#ff5368;margin-bottom:14px}
 .history-empty h3{font:700 17px Manrope,sans-serif;color:#fff;margin:0 0 8px}
 .history-empty p{max-width:490px;font-size:11px;line-height:1.8;color:#aeb5c2;margin:0 0 15px}
+
+
+/* Expo sports hub */
+.expo-page{min-height:100vh;padding:132px 5.5% 0;background:radial-gradient(ellipse at 85% 5%,#24101a 0,transparent 32%),var(--bg)}
+.expo-page-top{max-width:1200px;margin:0 auto}
+.expo-page-top h1{font:800 clamp(46px,7vw,76px)/1 Manrope,sans-serif;letter-spacing:-3px;margin:15px 0 12px}
+.expo-tabs{max-width:1200px;margin:38px auto 0;display:flex;gap:10px;border-bottom:1px solid #ffffff20}
+.expo-tab{display:flex;align-items:center;gap:9px;padding:14px 18px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:transparent;color:#aeb4c0;font-size:13px;font-weight:700}
+.expo-tab.active{color:#fff;border-bottom-color:var(--accent)}
+.expo-live-dot{width:8px;height:8px;border-radius:50%;background:#e64a5d;box-shadow:0 0 10px #e64a5d88}
+.expo-sports{max-width:1200px;margin:23px auto 0;display:flex;gap:10px;flex-wrap:wrap}
+.expo-sport{border:1px solid #ffffff24;border-radius:7px;background:#ffffff08;color:#c7cbd4;padding:10px 17px;font-size:12px;font-weight:600}
+.expo-sport.active{background:#e50925;border-color:#e50925;color:#fff}
+.expo-content{max-width:1200px;margin:25px auto 0;min-height:300px}
+.expo-empty{min-height:300px;padding:45px 24px;border:1px solid #ffffff16;border-radius:12px;background:linear-gradient(135deg,#151a25,#0e121a);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.expo-empty-icon{width:58px;height:58px;display:grid;place-items:center;border:1px solid #e5092555;border-radius:50%;background:#e5092515;color:#ff5369;font-size:22px;margin-bottom:20px}
+.expo-kicker{font-size:10px;letter-spacing:1.8px;color:#e9a5ae;font-weight:700}
+.expo-empty h2{font:700 clamp(21px,3vw,29px) Manrope,sans-serif;margin:12px 0 8px}
+.expo-empty p{max-width:540px;color:#aeb4c0;font-size:13px;line-height:1.8;margin:0 0 20px}
+.expo-status{font-size:9px;letter-spacing:1.2px;color:#e8b96e;border:1px solid #e8b96e55;padding:9px 12px;border-radius:5px}
+.expo-page footer{max-width:1200px;margin-left:auto;margin-right:auto}
+@media(max-width:760px){.expo-page{padding:112px 4% 0}.expo-page-top h1{font-size:52px}.expo-tabs{margin-top:28px}.expo-tab{flex:1;justify-content:center;padding:13px 8px;font-size:11px}.expo-sports{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.expo-sport{padding:11px 5px;font-size:11px}.expo-empty{min-height:280px;padding:35px 18px}.expo-empty p{font-size:12px}}
