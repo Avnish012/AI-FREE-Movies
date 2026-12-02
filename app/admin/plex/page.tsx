@@ -78,7 +78,7 @@ export default function PlexAdminPage() {
       if (!data.authorized) { setMessage(data.message); return; }
       setAuthStarted(false);
       setStatus({ connected: true });
-      setMessage(data.message || "Plex est connecté.");
+      setMessage("");
     } catch (err) { setError(err instanceof Error ? err.message : "Connexion Plex impossible."); }
     finally { setBusy(false); }
   }
@@ -174,11 +174,9 @@ const s: Record<string, React.CSSProperties> = {
   intro:{color:"#9da6b5",fontSize:13,lineHeight:1.7,maxWidth:620},
   card:{display:"flex",flexDirection:"column",gap:20,marginTop:28,padding:24,border:"1px solid #ffffff1c",borderRadius:12,background:"#111722"},
   cardTitle:{display:"flex",alignItems:"center",gap:10,color:"#f5f6fa"},
-  help:{color:"#929cac",fontSize:11,lineHeight:1.6,fontWeight:400},
   primary:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,width:"fit-content",padding:"12px 16px",border:0,borderRadius:7,background:"#e50925",color:"#fff",fontWeight:700},
   connected:{display:"flex",alignItems:"center",gap:12,marginTop:22,padding:15,border:"1px solid #2f875b",borderRadius:9,background:"#10251b",color:"#a4e5bb"},
   disconnect:{marginLeft:"auto",padding:"10px 14px",border:"1px solid #e45b7066",borderRadius:7,background:"#e5092518",color:"#ff9aa8",fontWeight:700,cursor:"pointer"},
   success:{marginTop:14,padding:12,borderRadius:7,background:"#123524",color:"#9ce6ba",fontSize:12},
   error:{marginTop:14,padding:12,borderRadius:7,background:"#421b25",color:"#ffabb6",fontSize:12,overflowWrap:"anywhere"},
-  note:{marginTop:20,padding:18,border:"1px solid #d79a4050",borderRadius:9,background:"#241d12",color:"#e9c88e",fontSize:12,lineHeight:1.7},
 };
