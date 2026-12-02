@@ -176,44 +176,44 @@ export default function Home() {
           <div className="settings-layout">
             <aside className="settings-sidebar">
               {[
-                { name: ui("Lecture", "Playback"), icon: <PlayCircle size={18} /> },
-                { name: ui("Langue et sous-titres", "Language & Subtitles"), icon: <Languages size={18} /> },
-                { name: ui("Apparence", "Appearance"), icon: <Palette size={18} /> },
-                { name: ui("Notifications", "Notifications"), icon: <Bell size={18} /> },
-                { name: ui("Compte et sécurité", "Account & Security"), icon: <ShieldCheck size={18} /> },
-                { name: ui("Plex et bibliothèque", "Plex & Library"), icon: <Database size={18} /> }
+                { id: "Lecture", name: ui("Lecture", "Playback"), icon: <PlayCircle size={18} /> },
+                { id: "Langue et sous-titres", name: ui("Langue et sous-titres", "Language & Subtitles"), icon: <Languages size={18} /> },
+                { id: "Apparence", name: ui("Apparence", "Appearance"), icon: <Palette size={18} /> },
+                { id: "Notifications", name: ui("Notifications", "Notifications"), icon: <Bell size={18} /> },
+                { id: "Compte et sécurité", name: ui("Compte et sécurité", "Account & Security"), icon: <ShieldCheck size={18} /> },
+                { id: "Plex et bibliothèque", name: ui("Plex et bibliothèque", "Plex & Library"), icon: <Database size={18} /> }
               ].map(item => (
-                <button key={item.name} className={settingsCategory === item.name ? "settings-nav active" : "settings-nav"} onClick={() => setSettingsCategory(["Playback", "Language & Subtitles", "Appearance", "Notifications", "Account & Security", "Plex & Library"].includes(item.name) ? item.name : item.name)}>
+                <button key={item.name} className={settingsCategory === item.id ? "settings-nav active" : "settings-nav"} onClick={() => setSettingsCategory(item.id)}>
                   {item.icon}<span>{item.name}</span><ChevronDown size={14} />
                 </button>
               ))}
             </aside>
             <div className="settings-panel">
-              {settingsCategory === ui("Lecture", "Playback") && <>
+              {settingsCategory === "Lecture" && <>
                 <div className="settings-panel-title"><div><h2>Lecture vidéo</h2><p>Choisissez la qualité et le comportement du lecteur.</p></div><PlayCircle size={23} /></div>
                 <label className="setting-row"><span><strong>Qualité vidéo</strong><small>Qualité préférée pour les prochaines lectures.</small></span><select value={videoQuality} onChange={event => setVideoQuality(event.target.value)}><option>Automatique</option><option>Économie de données</option><option>SD</option><option>HD 720p</option><option>Full HD 1080p</option><option>4K</option></select></label>
                 <div className="setting-row"><span><strong>Lecture automatique</strong><small>Lancer automatiquement l’épisode suivant.</small></span><button className={autoplayEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={autoplayEnabled} onClick={() => setAutoplayEnabled(!autoplayEnabled)}><span /></button></div>
               </>}
-              {settingsCategory === ui("Langue et sous-titres", "Language & Subtitles") && <>
+              {settingsCategory === "Langue et sous-titres" && <>
                 <div className="settings-panel-title"><div><h2>{ui("Langue et sous-titres", "Language & Subtitles")}</h2><p>{ui("Définissez vos préférences audio et de sous-titrage.", "Set your preferred audio and subtitle options.")}</p></div><Languages size={23} /></div>
                 <label className="setting-row"><span><strong>{ui("Langue de l’interface", "Interface language")}</strong><small>{ui("Choisissez la langue de tous les menus et textes de l’application.", "Choose the language used throughout the app.")}</small></span><select value={interfaceLanguage} onChange={event => setInterfaceLanguage(event.target.value as "Français" | "English")}><option value="Français">Français</option><option value="English">English</option></select></label>\n                <label className="setting-row"><span><strong>{ui("Langue audio préférée", "Preferred audio language")}</strong><small>{ui("Langue à privilégier lorsque disponible.", "Preferred audio track when available.")}</small></span><select value={audioLanguage} onChange={event => setAudioLanguage(event.target.value)}><option>Français</option><option>English</option><option>Créole mauricien</option><option>Automatique</option></select></label>
                 <div className="setting-row"><span><strong>{ui("Sous-titres activés", "Subtitles enabled")}</strong><small>{ui("Afficher les sous-titres par défaut.", "Show subtitles by default.")}</small></span><button className={subtitlesEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={subtitlesEnabled} onClick={() => setSubtitlesEnabled(!subtitlesEnabled)}><span /></button></div>
               </>}
-              {settingsCategory === ui("Apparence", "Appearance") && <>
+              {settingsCategory === "Apparence" && <>
                 <div className="settings-panel-title"><div><h2>Apparence</h2><p>Adaptez l’affichage de votre espace cinéma.</p></div><Palette size={23} /></div>
                 <div className="setting-row"><span><strong>Mode d’affichage</strong><small>Le thème sombre est actuellement utilisé.</small></span><span className="setting-value">Sombre</span></div>
                 <div className="setting-row"><span><strong>Affichage compact</strong><small>Réduire l’espace entre les éléments du catalogue.</small></span><button className={compactMode ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={compactMode} onClick={() => setCompactMode(!compactMode)}><span /></button></div>
               </>}
-              {settingsCategory === ui("Notifications", "Notifications") && <>
+              {settingsCategory === "Notifications" && <>
                 <div className="settings-panel-title"><div><h2>Notifications</h2><p>Gérez les alertes de votre application.</p></div><Bell size={23} /></div>
                 <div className="setting-row"><span><strong>Notifications de l’application</strong><small>Autoriser les alertes et les nouveautés.</small></span><button className={notificationsEnabled ? "setting-switch on" : "setting-switch"} role="switch" aria-checked={notificationsEnabled} onClick={() => setNotificationsEnabled(!notificationsEnabled)}><span /></button></div>
                 <p className="settings-note">Les notifications push nécessiteront une configuration supplémentaire.</p>
               </>}
-              {settingsCategory === ui("Compte et sécurité", "Account & Security") && <>
+              {settingsCategory === "Compte et sécurité" && <>
                 <div className="settings-panel-title"><div><h2>Compte et sécurité</h2><p>Les outils de compte seront activés avec le système d’authentification.</p></div><ShieldCheck size={23} /></div>
                 <div className="settings-info-card"><strong>Mode démonstration</strong><span>Aucun compte utilisateur ni mot de passe n’est encore configuré. La gestion des profils, des appareils et des sessions sera ajoutée avec l’authentification.</span></div>
               </>}
-              {settingsCategory === ui("Plex et bibliothèque", "Plex & Library") && <>
+              {settingsCategory === "Plex et bibliothèque" && <>
                 <div className="settings-panel-title"><div><h2>Plex et bibliothèque</h2><p>État actuel de la connexion à votre serveur multimédia.</p></div><Database size={23} /></div>
                 <div className="settings-info-card"><strong><span className="settings-status-dot" /> Plex non connecté</strong><span>Le serveur Plex n’est pas encore configuré. Le catalogue réel et les réglages de synchronisation seront disponibles après la connexion sécurisée.</span></div>
               </>}
