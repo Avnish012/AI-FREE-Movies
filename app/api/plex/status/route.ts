@@ -1,4 +1,3 @@
-import { createDecipheriv, createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -23,16 +22,10 @@ async function getSignedInUser(request: NextRequest) {
   return idToken;
 }
 
-function decryptToken(fields: Record<string, { stringValue?: string }>) {
-  const secret = process.env.PLEX_CONFIG_SECRET;
-  if (!secret || secret.length < 32) throw new Error("Configuration secrète Plex manquante sur le serveur.");
-  const key = createHash("sha256").update(secret).digest();
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(fields.iv?.stringValue || "", "base64"));
-  decipher.setAuthTag(Buffer.from(fields.authTag?.stringValue || "", "base64"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(fields.encryptedToken?.stringValue || "", "base64")),
-    decipher.final(),
-  ]).toString("utf8");
+function readPlexToken(fields: Record<string, { stringValue?: string }>) {
+  const token = fields.plexToken?.stringValue;
+  if (!token) throw new Error("Connexion Plex à renouveler : reconnecte le serveur depuis l’administration.");
+  return token;
 }
 
 export async function GET(request: NextRequest) {
@@ -49,7 +42,7 @@ export async function GET(request: NextRequest) {
     const fields = (await configResponse.json()).fields || {};
     const serverUrl = String(fields.serverUrl?.stringValue || "").replace(/\/$/, "");
     if (!serverUrl) throw new Error("Adresse du serveur Plex introuvable dans Firebase.");
-    const token = decryptToken(fields);
+    const token = readPlexToken(fields);
     const identityUrl = new URL("/identity", serverUrl);
     const response = await fetch(identityUrl, {
       headers: { "X-Plex-Token": token, Accept: "application/xml" },
