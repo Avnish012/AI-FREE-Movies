@@ -1,41 +1,91 @@
-# AI FREE Movies
+# AI FREE MOVIES
 
-Interface de streaming personnalisée, conçue pour utiliser une bibliothèque **Plex Media Server** existante.
+Plateforme de cinéma personnelle avec une interface premium, pensée pour se connecter à une bibliothèque **Plex Media Server**.
 
-## État actuel
+> Ce dépôt présente l'avancement réel du projet. Les éléments marqués « Démonstration » utilisent encore des données d'exemple et ne doivent pas être confondus avec une fonction connectée à Plex.
 
-- Première interface responsive inspirée des plateformes de streaming.
-- Navigation Accueil / Films / Séries / Ma liste.
-- Barre de recherche locale et liste personnelle de démonstration.
-- Préparation de la configuration Plex via variables d'environnement.
+## Avancement du projet
 
-> Les affiches et titres actuellement visibles sont des exemples de démonstration. La connexion Plex et la lecture réelle ne sont pas encore activées.
+**Phase actuelle : interface et expérience utilisateur — en cours.**
+
+### Déjà présent dans l'interface
+
+- [x] Identité visuelle AI FREE MOVIES avec thème sombre.
+- [x] Navigation : Accueil, Films, Séries et Ma liste.
+- [x] Page Films séparée avec affiches, recherche et filtres par genre.
+- [x] Page Séries séparée.
+- [x] Fiches détaillées pour les films et les séries.
+- [x] Pour les séries : sélection des saisons, liste d'épisodes, miniatures et bouton « Voir plus / Voir moins ».
+- [x] Ajout et retrait de titres dans Ma liste.
+- [x] Menu de profil accessible avec le bouton « A » en haut à droite.
+- [x] Page Mon profil avec nom affiché, e-mail et description (données locales de démonstration).
+- [x] Page Paramètres accessible depuis le menu du profil.
+- [x] Réglages d'interface présents : lecture, langue et sous-titres, apparence, notifications, compte et sécurité, Plex et bibliothèque.
+- [x] Choix de langue de l'interface Français / English commencé. La traduction de toute l'application reste à terminer.
+- [x] Première route serveur de vérification de Plex préparée.
+
+### Démonstration — pas encore connectée à un vrai service
+
+- Les films, séries, affiches, notes, durées et épisodes affichés sont des exemples.
+- Ma liste, les réglages et les informations du profil sont conservés uniquement dans l'état de la page ; ils ne sont pas encore sauvegardés durablement.
+- Les boutons de lecture ne lancent pas encore de vidéo réelle.
+- Les fonctions nécessitant des comptes, plusieurs profils, une authentification ou des notifications ne sont pas encore opérationnelles.
+
+### Pas encore terminé
+
+- [ ] Configurer et vérifier la connexion réelle au serveur Plex.
+- [ ] Charger automatiquement les vrais films, séries, affiches et métadonnées depuis Plex.
+- [ ] Lire les films et épisodes via Plex.
+- [ ] Terminer la traduction de toutes les pages et de tous les messages en français et en anglais.
+- [ ] Sauvegarder durablement les préférences, le profil et Ma liste.
+- [ ] Mettre en place les comptes, l'authentification et la gestion des profils.
+- [ ] Ajouter l'historique de visionnage et la gestion des appareils.
+- [ ] Configurer les notifications si elles sont nécessaires.
+
+## Prochaines étapes prévues
+
+1. Finaliser et tester le changement de langue Français / English.
+2. Configurer la connexion sécurisée à Plex.
+3. Afficher le vrai catalogue Plex.
+4. Activer la lecture vidéo.
+5. Ajouter la sauvegarde des données et les comptes utilisateurs.
 
 ## Technologies
 
-- Next.js
-- React
+- Next.js 15
+- React 19
 - TypeScript
-- Lucide Icons
+- Lucide React
 
-## Démarrer en local
+## Lancer le projet en local
 
 1. Installer Node.js (version LTS).
 2. Cloner ce dépôt.
-3. Installer les dépendances avec `npm install`.
-4. Copier `.env.example` vers `.env.local`.
-5. Lancer `npm run dev`.
+3. Installer les dépendances :
 
-Ouvrir ensuite http://localhost:3000.
+   ```bash
+   npm install
+   ```
 
-## Configuration Plex à venir
+4. Créer le fichier `.env.local` à partir de `.env.example`, si ce fichier est disponible.
+5. Démarrer le serveur de développement :
 
-Les variables prévues sont `PLEX_URL` et `PLEX_TOKEN`. Le vrai token doit rester dans les variables d'environnement du serveur et ne doit jamais être ajouté au dépôt Git.
+   ```bash
+   npm run dev
+   ```
 
-## Prochaines étapes
+6. Ouvrir http://localhost:3000.
 
-1. Connexion sécurisée à Plex.
-2. Lecture des bibliothèques Films et Séries.
-3. Affichage des vrais titres, affiches et métadonnées.
-4. Lecture vidéo via Plex.
-5. Comptes et profils utilisateurs.
+## Configuration Plex et sécurité
+
+La connexion Plex utilise les variables serveur `PLEX_URL` et `PLEX_TOKEN`. Elles doivent être configurées dans l'environnement serveur (par exemple dans les variables d'environnement du déploiement).
+
+**Ne jamais publier le token Plex dans le dépôt Git, dans le code côté navigateur ou dans une capture d'écran publique.**
+
+## Déploiement
+
+Le projet est relié à Vercel. Les changements poussés sur la branche `main` peuvent déclencher un déploiement automatique. Vérifier l'état du déploiement dans Vercel avant de considérer une version comme publiée.
+
+---
+
+*README mis à jour pour refléter l'état du projet au 2 décembre 2026.*
