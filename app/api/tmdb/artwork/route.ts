@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     }).sort((a: any, b: any) => b.score - a.score);
 
     const match = ranked[0]?.item;
-    if (!match || (!match.poster_path && !match.backdrop_path)) {
+    if (!match || ranked[0].score < 35 || (!match.poster_path && !match.backdrop_path)) {
       return NextResponse.json({ found: false }, { headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" } });
     }
 
