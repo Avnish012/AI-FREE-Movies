@@ -57,7 +57,7 @@ async function getArtwork(path: string, token: string): Promise<string | null> {
 }
 
 import { auth } from "@/lib/firebase";
-import { Film, Tv, RefreshCw, X, Play } from "lucide-react";
+import { Film, Tv, RefreshCw, X, Play, Info } from "lucide-react";
 
 type PlexItem = {
   ratingKey: string;
@@ -146,6 +146,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<PlexItem | null>(null);
+  const [playNotice, setPlayNotice] = useState(false);
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
 
