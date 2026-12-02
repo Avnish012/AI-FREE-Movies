@@ -376,29 +376,13 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
                 </div>
               </div>
             </div>
-            <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.65fr) minmax(250px,1fr)", gap: 38, padding: "32px clamp(22px,5vw,64px) 42px" }}>
-              <div>
-                <h3 style={{ margin: "0 0 10px", fontSize: 18 }}>Synopsis</h3>
-                {selected.tagline && <p style={{ margin: "0 0 9px", color: "#e6a0aa", fontSize: 12, fontStyle: "italic" }}>{selected.tagline}</p>}
-                <p style={{ margin: 0, color: "#c4cad5", fontSize: 14, lineHeight: 1.95 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
-              </div>
-              <div style={{ display: "grid", alignContent: "start", gap: 13, color: "#aeb7c7", fontSize: 12 }}>
-                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Genres</strong>{selected.genres?.length ? selected.genres.join(" · ") : "Non renseignés"}</div>
-                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Durée</strong>{selected.type === "show" ? (selected.leafCount ? selected.leafCount + " épisode(s)" : "Non renseignée") : formatDuration(selected.duration) || "Non renseignée"}</div>
-                {selected.contentRating && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Classification</strong>{selected.contentRating}</div>}
-                {selected.releaseDate && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Date de sortie</strong>{selected.releaseDate}</div>}
-                {selected.studio && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Studio / Production</strong>{selected.studio}</div>}
-                {selected.directors?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>{selected.type === "show" ? "Créateurs / Réalisation" : "Réalisateur"}</strong>{selected.directors.join(" · ")}</div> : null}
-                {selected.originalTitle && selected.originalTitle !== selected.title ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Titre original</strong>{selected.originalTitle}</div> : null}
-                {selected.countries?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Pays d'origine</strong>{selected.countries.join(" · ")}</div> : null}
-                {selected.writers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Scénaristes</strong>{selected.writers.join(" · ")}</div> : null}
-                {selected.producers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Producteurs</strong>{selected.producers.join(" · ")}</div> : null}
-                {selected.cast?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Distribution</strong>{selected.cast.join(" · ")}</div> : null}
-                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
-              </div>
-            </div>
             {selected.type === "show" && (
-              <section style={{ padding: "0 clamp(20px,5vw,58px) 34px" }}>
+              <details open className="plex-series-fold" style={{ margin: "0 clamp(20px,5vw,58px) 18px", border: "1px solid #ffffff18", borderRadius: 12, background: "#ffffff05", overflow: "hidden" }}>
+                <summary style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "13px 16px", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 800, listStyle: "none" }}>
+                  <span>TV Shows · Saisons et épisodes</span>
+                  <span aria-hidden="true" style={{ color: "#f2a0a8", fontSize: 17 }}>⌄</span>
+                </summary>
+                <section style={{ padding: "4px clamp(14px,2vw,24px) 18px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Saisons et épisodes</h3>
@@ -432,7 +416,29 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
                     </div>
                   </>}
               </section>
+              </details>
             )}
+            <div className="plex-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.65fr) minmax(250px,1fr)", gap: 38, padding: "32px clamp(22px,5vw,64px) 42px" }}>
+              <div>
+                <h3 style={{ margin: "0 0 10px", fontSize: 18 }}>Synopsis</h3>
+                {selected.tagline && <p style={{ margin: "0 0 9px", color: "#e6a0aa", fontSize: 12, fontStyle: "italic" }}>{selected.tagline}</p>}
+                <p style={{ margin: 0, color: "#c4cad5", fontSize: 14, lineHeight: 1.95 }}>{selected.summary || "Aucune description n'a été ajoutée dans Plex."}</p>
+              </div>
+              <div style={{ display: "grid", alignContent: "start", gap: 13, color: "#aeb7c7", fontSize: 12 }}>
+                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Genres</strong>{selected.genres?.length ? selected.genres.join(" · ") : "Non renseignés"}</div>
+                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Durée</strong>{selected.type === "show" ? (selected.leafCount ? selected.leafCount + " épisode(s)" : "Non renseignée") : formatDuration(selected.duration) || "Non renseignée"}</div>
+                {selected.contentRating && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Classification</strong>{selected.contentRating}</div>}
+                {selected.releaseDate && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Date de sortie</strong>{selected.releaseDate}</div>}
+                {selected.studio && <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Studio / Production</strong>{selected.studio}</div>}
+                {selected.directors?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>{selected.type === "show" ? "Créateurs / Réalisation" : "Réalisateur"}</strong>{selected.directors.join(" · ")}</div> : null}
+                {selected.originalTitle && selected.originalTitle !== selected.title ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Titre original</strong>{selected.originalTitle}</div> : null}
+                {selected.countries?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Pays d'origine</strong>{selected.countries.join(" · ")}</div> : null}
+                {selected.writers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Scénaristes</strong>{selected.writers.join(" · ")}</div> : null}
+                {selected.producers?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Producteurs</strong>{selected.producers.join(" · ")}</div> : null}
+                {selected.cast?.length ? <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Distribution</strong>{selected.cast.join(" · ")}</div> : null}
+                <div><strong style={{ color: "#fff", display: "block", marginBottom: 5 }}>Bibliothèque</strong>{selected.library || "Plex"}</div>
+              </div>
+            </div>
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
             <style>{`.plex-detail-modal{scrollbar-width:none;-ms-overflow-style:none}.plex-detail-modal::-webkit-scrollbar{display:none;width:0;height:0}@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
