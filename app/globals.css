@@ -259,3 +259,34 @@
   .settings-sidebar{grid-template-columns:1fr}
   .settings-nav{min-height:40px}
 }
+
+
+/* Editable local profile page */
+.profile-page{min-height:100vh;padding:132px 5.5% 70px;background:radial-gradient(ellipse at 85% 0%,#24101a 0,transparent 34%),var(--bg)}
+.profile-page-heading{max-width:850px;margin:0 auto 26px}
+.profile-page-heading h1{font:800 clamp(36px,5vw,54px) Manrope,sans-serif;letter-spacing:-2px;margin:13px 0 8px}
+.profile-page-heading>p:not(.eyebrow){font-size:13px;color:var(--muted);margin:0 0 20px}
+.profile-page-heading .back-home{margin:8px 0 0}
+.profile-editor{max-width:850px;margin:0 auto;padding:26px;background:#11151e;border:1px solid #ffffff16;border-radius:13px;box-shadow:0 18px 50px #0004}
+.profile-editor-summary{display:flex;align-items:center;gap:15px;padding-bottom:22px;border-bottom:1px solid #ffffff15}
+.profile-editor-avatar{width:66px;height:66px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(135deg,#e50925,#702033);font:800 27px Manrope,sans-serif;color:white;box-shadow:0 8px 24px #e5092530}
+.profile-editor-summary strong,.profile-editor-summary span{display:block}
+.profile-editor-summary strong{font:700 16px Manrope,sans-serif}
+.profile-editor-summary span{font-size:10px;color:var(--muted);margin-top:5px}
+.profile-form{display:flex;flex-direction:column;gap:18px;padding-top:22px}
+.profile-form label{display:flex;flex-direction:column;gap:8px}
+.profile-form label>span{font-size:11px;font-weight:700;color:#dce0e8}
+.profile-form input,.profile-form textarea{width:100%;border:1px solid #ffffff20;border-radius:7px;background:#0c1018;color:#fff;padding:12px 13px;font:12px inherit;outline:none;resize:vertical}
+.profile-form input:focus,.profile-form textarea:focus{border-color:#e5092580;box-shadow:0 0 0 3px #e5092518}
+.profile-form input::placeholder,.profile-form textarea::placeholder{color:#70798a}
+.profile-form-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-top:8px}
+.profile-form-actions>span{font-size:10px;line-height:1.5;color:#929aaa}
+.profile-form-actions .primary-button:disabled{opacity:.45;cursor:not-allowed}
+.profile-page-note{max-width:850px;margin:15px auto 0;color:#828b9b;font-size:10px;line-height:1.7}
+@media(max-width:760px){
+ .profile-page{padding:105px 4% 45px}
+ .profile-editor{padding:19px 16px}
+ .profile-editor-avatar{width:58px;height:58px}
+ .profile-form-actions{align-items:stretch;flex-direction:column}
+ .profile-form-actions .primary-button{justify-content:center}
+}
