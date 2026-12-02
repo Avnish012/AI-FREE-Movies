@@ -1,18 +1,9 @@
-import { createDecipheriv, createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
 const PROJECT_ID = "ai-free-movies";
 const FIREBASE_API_KEY = "AIzaSyAmGWWYvP4-uq5Ia5llJ-j2q0vqQB-Ieqw";
-
-function encryptionKey() {
-  const secret = process.env.PLEX_CONFIG_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error("PLEX_CONFIG_SECRET manquant. Ajoute une clé secrète d’au moins 32 caractères dans les variables d’environnement Vercel.");
-  }
-  return createHash("sha256").update(secret).digest();
-}
 
 async function getAdminUid(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
@@ -40,17 +31,10 @@ async function getAdminUid(request: NextRequest) {
   return { uid, idToken };
 }
 
-function decryptToken(fields: Record<string, { stringValue?: string }>) {
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    encryptionKey(),
-    Buffer.from(fields.iv?.stringValue || "", "base64")
-  );
-  decipher.setAuthTag(Buffer.from(fields.authTag?.stringValue || "", "base64"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(fields.encryptedToken?.stringValue || "", "base64")),
-    decipher.final(),
-  ]).toString("utf8");
+function readPlexToken(fields: Record<string, { stringValue?: string }>) {
+  const token = fields.plexToken?.stringValue;
+  if (!token) throw new Error("Connexion Plex à renouveler : reconnecte le serveur depuis cette page.");
+  return token;
 }
 
 function cleanServerUrl(value: string) {
@@ -72,7 +56,7 @@ export async function GET(request: NextRequest) {
     const document = await response.json();
     const fields = document.fields || {};
     const serverUrl = fields.serverUrl?.stringValue;
-    const token = decryptToken(fields);
+    const token = readPlexToken(fields);
     const plexResponse = await fetch(`${serverUrl}/identity`, {
       headers: { "X-Plex-Token": token, Accept: "application/xml" },
       signal: AbortSignal.timeout(12000),
