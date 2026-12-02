@@ -41,6 +41,19 @@ const episodesBySeries: Record<string, Record<number, { title: string; descripti
   "Ocean Worlds": { 1: [], 2: [] }
 };
 
+// Give every demo series sample episodes for each listed season.
+const sampleEpisodes = episodesBySeries["Beyond the Stars"][1];
+Object.keys(episodesBySeries).forEach(seriesTitle => {
+  Object.keys(episodesBySeries[seriesTitle]).forEach(season => {
+    if (episodesBySeries[seriesTitle][Number(season)].length === 0) {
+      episodesBySeries[seriesTitle][Number(season)] = sampleEpisodes.map((episode, index) => ({
+        ...episode,
+        title: ["Le premier mystère", "Une nouvelle piste", "La découverte", "Le danger approche", "La vérité cachée", "Un nouvel horizon"][index]
+      }));
+    }
+  });
+});
+
 const rows = [
   { name: "Reprendre la lecture", items: films.slice(0, 3) },
   { name: "Tendances du moment", items: [...films].reverse() },
