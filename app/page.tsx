@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import Link from "next/link";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
 
@@ -62,6 +64,9 @@ const rows = [
 ];
 
 export default function Home() {
+  const [authReady, setAuthReady] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  useEffect(() => onAuthStateChanged(auth, user => { setAuthenticated(!!user); setAuthReady(true); }), []);
   const [active, setActive] = useState("Accueil");
   const [saved, setSaved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
@@ -108,6 +113,9 @@ export default function Home() {
       <div className="poster-info"><strong>{film.title}</strong><span>{film.year} · {film.category}</span></div>
     </article>
   );
+
+  if (!authReady) return <main className="auth-loading"><div className="auth-loading-mark">AI FREE <b>MOVIES</b></div><div className="auth-loading-spinner" /><p>Vérification de votre compte...</p></main>;
+  if (!authenticated) return <main className="auth-loading"><div className="auth-loading-mark">AI FREE <b>MOVIES</b></div><p>Connectez-vous pour accéder au catalogue.</p><Link href="/login" className="auth-submit auth-loading-link">Connexion / Créer un compte</Link></main>;
 
   return (
     <main>
