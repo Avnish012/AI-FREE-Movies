@@ -256,6 +256,7 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
           </section>
         </div>
       )}
+      <p style={{ margin: "22px 0 0", color: "#7f8999", fontSize: 10, lineHeight: 1.6 }}>This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" style={{ color: "#aeb8c8", textDecoration: "underline" }}>TMDB</a></p>
     </section>
   );
 }
