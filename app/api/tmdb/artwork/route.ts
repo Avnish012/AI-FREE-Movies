@@ -7,7 +7,7 @@ const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 const CACHE_HEADERS = { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" };
 
 function normalizeTitle(value: string) {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function imageResult(posterUrl: string | null, backdropUrl: string | null, source: string, title: string) {
@@ -19,7 +19,7 @@ async function fromTmdb(title: string, year: string, type: "movie" | "tv", apiKe
   searchUrl.searchParams.set("api_key", apiKey);
   searchUrl.searchParams.set("query", title);
   searchUrl.searchParams.set("include_adult", "false");
-  if (year && /^\\d{4}$/.test(year)) searchUrl.searchParams.set(type === "movie" ? "year" : "first_air_date_year", year);
+  if (year && /^\d{4}$/.test(year)) searchUrl.searchParams.set(type === "movie" ? "year" : "first_air_date_year", year);
   const response = await fetch(searchUrl, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000) });
   if (!response.ok) return null;
   const data = await response.json();
@@ -68,7 +68,7 @@ async function fromOmdb(title: string, year: string, type: "movie" | "series", a
   url.searchParams.set("apikey", apiKey);
   url.searchParams.set("s", title);
   url.searchParams.set("type", type);
-  if (year && /^\\d{4}$/.test(year)) url.searchParams.set("y", year);
+  if (year && /^\d{4}$/.test(year)) url.searchParams.set("y", year);
   const response = await fetch(url, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(7000) });
   if (!response.ok) return null;
   const data = await response.json();
