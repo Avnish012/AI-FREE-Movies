@@ -1,4 +1,3 @@
-import { createDecipheriv, createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -15,16 +14,11 @@ async function getToken(request: NextRequest) {
     body: JSON.stringify({ idToken }), cache: "no-store",
   });
   if (!response.ok) throw new Error("Session expirée.");
+  const uid = (await response.json()).users?.[0]?.localId;
+  if (!uid) throw new Error("Utilisateur introuvable.");
+  const adminResponse = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/admins/${uid}`, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" });
+  if (!adminResponse.ok || (await adminResponse.json()).fields?.active?.booleanValue !== true) throw new Error("Accès temporairement réservé à l’administrateur pendant les tests Plex.");
   return idToken;
-}
-
-function decrypt(fields: Record<string, { stringValue?: string }>) {
-  const secret = process.env.PLEX_CONFIG_SECRET;
-  if (!secret || secret.length < 32) throw new Error("Configuration Plex indisponible.");
-  const key = createHash("sha256").update(secret).digest();
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(fields.iv?.stringValue || "", "base64"));
-  decipher.setAuthTag(Buffer.from(fields.authTag?.stringValue || "", "base64"));
-  return Buffer.concat([decipher.update(Buffer.from(fields.encryptedToken?.stringValue || "", "base64")), decipher.final()]).toString("utf8");
 }
 
 export async function GET(request: NextRequest) {
@@ -40,12 +34,8 @@ export async function GET(request: NextRequest) {
     if (!configResponse.ok) return NextResponse.json({ error: "Connexion Plex introuvable." }, { status: 400 });
     const fields = (await configResponse.json()).fields || {};
     const serverUrl = String(fields.serverUrl?.stringValue || "").replace(/\/$/, "");
-    const secret = process.env.PLEX_CONFIG_SECRET;
-    if (!secret || secret.length < 32) throw new Error("Configuration Plex indisponible.");
-    const key = createHash("sha256").update(secret).digest();
-    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(fields.iv?.stringValue || "", "base64"));
-    decipher.setAuthTag(Buffer.from(fields.authTag?.stringValue || "", "base64"));
-    const token = Buffer.concat([decipher.update(Buffer.from(fields.encryptedToken?.stringValue || "", "base64")), decipher.final()]).toString("utf8");
+    const token = String(fields.plexToken?.stringValue || "");
+    if (!token) throw new Error("Connexion Plex à renouveler.");
     const imageUrl = new URL(path, serverUrl);
     if (imageUrl.origin !== new URL(serverUrl).origin) {
       return NextResponse.json({ error: "Adresse d'image Plex invalide." }, { status: 400 });
