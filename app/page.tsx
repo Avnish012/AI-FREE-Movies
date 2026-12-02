@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu } from "lucide-react";
+import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft } from "lucide-react";
 
 const films = [
   { title: "The Last Horizon", category: "Science-fiction", year: "2026", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=900&q=85", description: "Aux confins de l'espace, une mission inattendue va changer le destin de l'humanité." },
@@ -20,13 +20,33 @@ export default function Home() {
   const [active, setActive] = useState("Accueil");
   const [saved, setSaved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [genre, setGenre] = useState("Tous");
   const [menuOpen, setMenuOpen] = useState(false);
   const featured = films[0];
+  const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
+  const visibleFilms = films.filter(f =>
+    (genre === "Tous" || f.category === genre) &&
+    f.title.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const toggleSaved = (title: string) => {
+    setSaved(current => current.includes(title) ? current.filter(item => item !== title) : [...current, title]);
+  };
+
+  const posterCard = (film: typeof films[number]) => (
+    <article className="poster-card" key={film.title}>
+      <div className="poster" style={{ backgroundImage: "url(" + film.image + ")" }}>
+        <button className="quick-add" aria-label="Ajouter à ma liste" onClick={() => toggleSaved(film.title)}>{saved.includes(film.title) ? <Check size={17} /> : <Plus size={17} />}</button>
+        <div className="poster-hover"><button aria-label={"Lire " + film.title}><Play size={17} fill="currentColor" /></button></div>
+      </div>
+      <div className="poster-info"><strong>{film.title}</strong><span>{film.year} · {film.category}</span></div>
+    </article>
+  );
 
   return (
     <main>
       <header className="navbar">
-        <a className="brand" href="#"><span>AI FREE</span><b>MOVIES</b></a>
+        <button className="brand brand-button" onClick={() => setActive("Accueil")}><span>AI FREE</span><b>MOVIES</b></button>
         <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu"><Menu /></button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
           {["Accueil", "Films", "Séries", "Ma liste"].map(item => (
@@ -41,48 +61,66 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="hero" style={{ backgroundImage: "linear-gradient(90deg, #080a10 0%, rgba(8,10,16,.88) 34%, rgba(8,10,16,.18) 100%), linear-gradient(0deg, #080a10 0%, transparent 45%), url(" + featured.image + ")" }}>
-        <div className="hero-content">
-          <div className="eyebrow"><span className="eyebrow-line" /> VOTRE CINÉMA, À VOTRE FAÇON</div>
-          <p className="featured-label">À LA UNE</p>
-          <h1>{featured.title}</h1>
-          <div className="meta"><span>{featured.year}</span><i /> <span>{featured.category}</span><i /> <span className="quality">HD</span></div>
-          <p className="description">{featured.description}</p>
-          <div className="hero-actions">
-            <button className="primary-button"><Play size={18} fill="currentColor" /> Lire maintenant</button>
-            <button className="secondary-button" onClick={() => setSaved(v => v.includes(featured.title) ? v.filter(x => x !== featured.title) : [...v, featured.title])}>{saved.includes(featured.title) ? <Check size={18} /> : <Plus size={18} />} Ma liste</button>
-            <button className="info-button"><Info size={18} /> Détails</button>
-          </div>
-        </div>
-        <div className="hero-pagination"><span className="selected" /><span /><span /><span /></div>
-      </section>
-
-      <section className="library-status">
-        <div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Interface de démonstration · Connexion Plex à configurer</small></div></div>
-        <span className="status-pill">PLEX NON CONNECTÉ</span>
-      </section>
-
-      <div className="content">
-        {rows.map(row => {
-          const items = row.items.filter(f => f.title.toLowerCase().includes(search.toLowerCase()));
-          if (active === "Ma liste" && row.name !== "À découvrir") return null;
-          return <section className="movie-row" key={row.name}>
-            <div className="section-heading"><h2>{active === "Ma liste" ? "Ma liste" : row.name}</h2><button>Tout explorer <span>›</span></button></div>
-            <div className="poster-grid">
-              {(active === "Ma liste" ? films.filter(f => saved.includes(f.title)) : items).map(film => (
-                <article className="poster-card" key={film.title}>
-                  <div className="poster" style={{ backgroundImage: "url(" + film.image + ")" }}>
-                    <button className="quick-add" aria-label="Ajouter à ma liste" onClick={() => setSaved(v => v.includes(film.title) ? v.filter(x => x !== film.title) : [...v, film.title])}>{saved.includes(film.title) ? <Check size={17} /> : <Plus size={17} />}</button>
-                    <div className="poster-hover"><button><Play size={17} fill="currentColor" /></button></div>
-                  </div>
-                  <div className="poster-info"><strong>{film.title}</strong><span>{film.year} · {film.category}</span></div>
-                </article>
-              ))}
+      {active === "Films" ? (
+        <section className="films-page">
+          <div className="films-page-top">
+            <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
+            <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
+            <h1>Tous les films</h1>
+            <p className="films-intro">Explorez notre sélection et trouvez votre prochain film préféré.</p>
+            <div className="films-toolbar">
+              <div className="genre-label"><SlidersHorizontal size={16} /> Filtrer par genre</div>
+              <div className="genre-filters">
+                {genres.map(item => <button key={item} className={genre === item ? "genre-chip selected" : "genre-chip"} onClick={() => setGenre(item)}>{item}</button>)}
+              </div>
+              <span className="films-count">{visibleFilms.length} film{visibleFilms.length > 1 ? "s" : ""}</span>
             </div>
-          </section>;
-        })}
-        <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer>
-      </div>
+          </div>
+          <div className="films-catalog">
+            {visibleFilms.length > 0 ? <div className="poster-grid">{visibleFilms.map(posterCard)}</div> : <div className="empty-catalog">Aucun film ne correspond à votre recherche.</div>}
+          </div>
+          <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer>
+        </section>
+      ) : (
+        <>
+          {active === "Accueil" && (
+            <section className="hero" style={{ backgroundImage: "linear-gradient(90deg, #080a10 0%, rgba(8,10,16,.88) 34%, rgba(8,10,16,.18) 100%), linear-gradient(0deg, #080a10 0%, transparent 45%), url(" + featured.image + ")" }}>
+              <div className="hero-content">
+                <div className="eyebrow"><span className="eyebrow-line" /> VOTRE CINÉMA, À VOTRE FAÇON</div>
+                <p className="featured-label">À LA UNE</p>
+                <h1>{featured.title}</h1>
+                <div className="meta"><span>{featured.year}</span><i /> <span>{featured.category}</span><i /> <span className="quality">HD</span></div>
+                <p className="description">{featured.description}</p>
+                <div className="hero-actions">
+                  <button className="primary-button"><Play size={18} fill="currentColor" /> Lire maintenant</button>
+                  <button className="secondary-button" onClick={() => toggleSaved(featured.title)}>{saved.includes(featured.title) ? <Check size={18} /> : <Plus size={18} />} Ma liste</button>
+                  <button className="info-button"><Info size={18} /> Détails</button>
+                </div>
+              </div>
+              <div className="hero-pagination"><span className="selected" /><span /><span /><span /></div>
+            </section>
+          )}
+
+          {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Interface de démonstration · Connexion Plex à configurer</small></div></div><span className="status-pill">PLEX NON CONNECTÉ</span></section>}
+
+          <div className="content">
+            {active === "Ma liste" ? (
+              <section className="movie-row">
+                <div className="section-heading"><h2>Ma liste</h2><span className="films-count">{saved.length} titre{saved.length > 1 ? "s" : ""}</span></div>
+                {films.filter(f => saved.includes(f.title) && f.title.toLowerCase().includes(search.toLowerCase())).length > 0
+                  ? <div className="poster-grid">{films.filter(f => saved.includes(f.title) && f.title.toLowerCase().includes(search.toLowerCase())).map(posterCard)}</div>
+                  : <div className="empty-catalog">Votre liste est vide pour le moment. Ajoutez des films avec le bouton +.</div>}
+              </section>
+            ) : active === "Séries" ? (
+              <section className="movie-row"><div className="section-heading"><h2>Séries</h2></div><div className="empty-catalog">La rubrique Séries sera bientôt disponible.</div></section>
+            ) : rows.map(row => {
+              const items = row.items.filter(f => f.title.toLowerCase().includes(search.toLowerCase()));
+              return <section className="movie-row" key={row.name}><div className="section-heading"><h2>{row.name}</h2><button onClick={() => setActive("Films")}>Tout explorer <span>›</span></button></div><div className="poster-grid">{items.map(posterCard)}</div></section>;
+            })}
+            <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer>
+          </div>
+        </>
+      )}
     </main>
   );
 }
