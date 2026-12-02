@@ -31,7 +31,7 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 - [x] Rediffusions sportives chargées depuis la bibliothèque Plex lorsqu'elles sont classées dans les bibliothèques prises en charge.
 - [x] Lecteur vidéo personnalisé avec commandes lecture / pause, barre de progression, avance et retour de 10 secondes, volume, plein écran, choix audio et sous-titres.
 - [x] Optimisation du chargement des affiches Plex : chargement différé, priorité aux premières affiches, réutilisation des images déjà téléchargées, cache de bibliothèque et affiches redimensionnées avec cache HTTP.
-- [x] Recherche automatique des affiches de films et séries avec TMDB en priorité, avec les images Plex comme solution de secours.
+- [x] Recherche automatique des affiches avec TMDB en priorité, TVmaze en secours pour les séries, OMDb en secours facultatif (clé API requise), puis les images déjà présentes sur Plex.
 
 ### Fonctions présentes mais encore limitées ou en démonstration
 
@@ -69,8 +69,11 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 - Protection des routes d'images par session Firebase.
 - Conservation chiffrée du jeton Plex côté serveur ; aucun jeton Plex ne doit être ajouté au code public.
 - Recherche des affiches et arrière-plans TMDB à partir du titre et de l'année, avec sélection prudente pour éviter les correspondances manifestement incorrectes.
+- Secours automatique TVmaze pour les séries si TMDB ne répond pas ou ne trouve pas d'image ; cette API ne nécessite pas de clé.
+- Secours OMDb facultatif pour les films et séries si la variable serveur `OMDB_API_KEY` est configurée. OMDb fournit principalement les affiches, pas les arrière-plans.
+- En dernier recours, l'application réutilise les images de la bibliothèque Plex ; si aucune source n'a d'image, elle affiche un emplacement neutre.
 - Affichage de l’attribution TMDB dans l’interface : « This product uses the TMDB API but is not endorsed or certified by TMDB. »
-- TMDB est prioritaire pour les affiches ; Plex reste utilisé si TMDB ne trouve pas de résultat.
+- Ordre des sources d'images : TMDB, TVmaze pour les séries, OMDb si sa clé est configurée, puis Plex. Les sources de secours ne garantissent pas une couverture complète.
 - Redimensionnement des affiches Plex et cache plus long.
 - Chargement progressif des affiches et partage du cache entre les rangées de la page.
 
@@ -126,7 +129,8 @@ Plateforme de cinéma personnelle avec une interface inspirée des services de s
 
 - Les variables sensibles doivent être configurées dans les variables d'environnement du serveur / de Vercel.
 - PLEX_CONFIG_SECRET doit être une clé secrète robuste d'au moins 32 caractères.
-- Ajouter TMDB_API_KEY dans les variables d'environnement de Vercel (et dans .env.local en développement) pour activer la recherche d'affiches. Ne jamais inscrire la vraie clé dans GitHub.
+- Ajouter `TMDB_API_KEY` dans les variables d'environnement de Vercel (et dans `.env.local` en développement) pour activer la source principale. Ne jamais inscrire la vraie clé dans GitHub.
+- Ajouter facultativement `OMDB_API_KEY` dans les variables d'environnement de Vercel pour activer le secours OMDb. TVmaze et Plex ne nécessitent pas cette clé supplémentaire.
 - Le jeton Plex est conservé chiffré côté serveur dans Firestore.
 - Ne jamais publier un jeton Plex, une clé Firebase privée, une clé de service ou un secret dans GitHub, dans le code navigateur ou dans une capture publique.
 - Les règles Firestore doivent être publiées et limiter l'écriture de la configuration Plex aux administrateurs autorisés.
