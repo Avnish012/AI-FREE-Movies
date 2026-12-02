@@ -9,6 +9,7 @@ type PlexItem = {
   title: string;
   year: string;
   summary: string;
+  genres: string[];
   thumb: string;
   duration: number | null;
   rating: number | null;
@@ -52,7 +53,7 @@ function PlexArtwork({ path, title }: { path: string; title: string }) {
   );
 }
 
-export default function PlexLibrary({ kind }: { kind: "movies" | "series" }) {
+export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" | "series"; layout?: "grid" | "home" | "row" | "genres" }) {
   const [items, setItems] = useState<PlexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -88,6 +89,30 @@ export default function PlexLibrary({ kind }: { kind: "movies" | "series" }) {
     return total >= 60 ? Math.floor(total / 60) + " h " + String(total % 60).padStart(2, "0") : total + " min";
   };
 
+  const genreRows = [
+    { title: "Films d'horreur", terms: ["horror", "horreur"] },
+    { title: "Films de super-héros", terms: ["superhero", "super-héros", "super hero", "marvel", "dc comics"] },
+    { title: "Films d'action", terms: ["action"] },
+    { title: "Science-fiction", terms: ["science fiction", "sci-fi", "science-fiction"] },
+    { title: "Comédies", terms: ["comedy", "comédie"] },
+    { title: "Films romantiques", terms: ["romance", "romantique"] },
+    { title: "Films d'aventure", terms: ["adventure", "aventure"] },
+  ];
+  const matchesGenre = (item: PlexItem, terms: string[]) => (item.genres || []).some(g => terms.some(term => g.toLowerCase().includes(term)));
+  const popularItems = [...items].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const recentItems = [...items].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+  const renderRow = (title: string, rowItems: PlexItem[]) => rowItems.length ? (
+    <section key={title} style={{ margin: "0 0 30px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 13 }}><h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>{title}</h2><span style={{ color: "#8993a5", fontSize: 10 }}>{rowItems.length} titres</span></div>
+      <div className="plex-horizontal-row" style={{ display: "flex", gap: 13, overflowX: "auto", overflowY: "hidden", paddingBottom: 9, scrollSnapType: "x mandatory" }}>
+        {rowItems.map(item => <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ flex: "0 0 148px", width: 148, minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
+          <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} /></div>
+          <div style={{ padding: "9px 9px 11px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 9 }}>{item.year || item.library}</span></div>
+        </button>)}
+      </div>
+    </section>
+  ) : null;
+
   return (
     <section style={{ padding: "24px 0 45px", color: "#fff" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 22 }}>
@@ -116,20 +141,22 @@ export default function PlexLibrary({ kind }: { kind: "movies" | "series" }) {
         </div>
       ) : (
         <>
-          <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(135px,1fr))", gap: 17 }}>
-            {items.map(item => (
+          {layout === "home" ? <>
+            {renderRow("Films à la une", items.slice(0, 12))}
+            {renderRow("Films populaires", popularItems.slice(0, 12))}
+            {renderRow("Films récemment ajoutés", recentItems.slice(0, 12))}
+            {renderRow("Animés", items.filter(item => matchesGenre(item, ["anime", "animation japonaise", "japanese animation"])))}
+          </> : layout === "genres" ? <>
+            {genreRows.map(group => renderRow(group.title, items.filter(item => matchesGenre(item, group.terms)).slice(0, 18)))}
+          </> : layout === "row" ? renderRow(isMovies ? "Films" : "Séries", items) : <>
+            <p style={{ color: "#8f99aa", fontSize: 11, margin: "0 0 15px" }}>{items.length} {isMovies ? "film(s)" : "série(s)"} synchronisé(s) depuis ton serveur Plex.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(135px,1fr))", gap: 17 }}>{items.map(item => (
               <button key={item.ratingKey} type="button" onClick={() => setSelected(item)} style={{ minWidth: 0, padding: 0, textAlign: "left", border: "1px solid #ffffff15", borderRadius: 8, overflow: "hidden", background: "#111722", color: "#fff", cursor: "pointer" }}>
-                <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}>
-                  <PlexArtwork path={item.thumb} title={item.title} />
-                </div>
-                <div style={{ padding: "10px 10px 12px" }}>
-                  <strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong>
-                  <span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span>
-                </div>
+                <div style={{ aspectRatio: "2/3", background: "#0b1018", overflow: "hidden" }}><PlexArtwork path={item.thumb} title={item.title} /></div>
+                <div style={{ padding: "10px 10px 12px" }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{item.title}</strong><span style={{ display: "block", marginTop: 5, color: "#9da6b5", fontSize: 10 }}>{[item.year, isMovies ? formatDuration(item.duration) : (item.childCount ? item.childCount + " saison(s)" : "")].filter(Boolean).join(" · ")}</span></div>
               </button>
-            ))}
-          </div>
+            ))}</div>
+          </>}
         </>
       )}
 
