@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     searchUrl.searchParams.set("api_key", apiKey);
     searchUrl.searchParams.set("query", title);
     searchUrl.searchParams.set("include_adult", "false");
-    if (year && /^\\d{4}$/.test(year)) {
+    if (year && /^\d{4}$/.test(year)) {
       searchUrl.searchParams.set(type === "movie" ? "year" : "first_air_date_year", year);
     }
 
