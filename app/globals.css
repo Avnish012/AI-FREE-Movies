@@ -343,3 +343,8 @@
 .auth-loading-spinner{width:30px;height:30px;border:3px solid #ffffff20;border-top-color:#e50925;border-radius:50%;animation:authSpin 1s linear infinite}
 .auth-loading p{font-size:12px}
 .auth-loading-link{width:min(300px,100%);text-decoration:none}
+
+
+/* Signed-in account status */
+.auth-nav-status{gap:7px;cursor:default;background:#24a96b12;border-color:#24a96b66;color:#a5e8c2}
+.auth-status-dot{width:7px;height:7px;border-radius:50%;background:#42d18a;box-shadow:0 0 9px #42d18a88}
