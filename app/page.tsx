@@ -375,11 +375,15 @@ export default function Home() {
 
           <div className={active === "Accueil" ? "content home-content" : "content"}>
             {active === "Ma liste" ? (
-              <section className="movie-row">
-                <div className="section-heading"><h2>Ma liste</h2><span className="films-count">{saved.length} titre{saved.length > 1 ? "s" : ""}</span></div>
-                {films.filter(f => saved.includes(f.title) && f.title.toLowerCase().includes(search.toLowerCase())).length > 0
-                  ? <div className="poster-grid">{films.filter(f => saved.includes(f.title) && f.title.toLowerCase().includes(search.toLowerCase())).map(posterCard)}</div>
-                  : <div className="empty-catalog">Votre liste est vide pour le moment. Ajoutez des films avec le bouton +.</div>}
+              <section className="films-page">
+                <div className="films-page-top">
+                  <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
+                  <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p>
+                  <h1><Heart size={28} fill="currentColor" style={{ color: "#ff526d", verticalAlign: "middle", marginRight: 10 }} />Mes favoris</h1>
+                  <p className="films-intro">Tous les films et toutes les séries que tu as aimés.</p>
+                </div>
+                <PlexLibrary kind="favorites" search={search} />
+                <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Favoris enregistrés sur cet appareil</small></footer>
               </section>
             ) : active === "Séries" ? (
               <section className="films-page"><div className="films-page-top"><button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button><p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES</p><h1>Toutes les séries</h1><p className="films-intro">Découvrez vos prochaines séries préférées.</p></div><PlexLibrary kind="series" /><footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Catalogue connecté à Plex</small></footer></section>
