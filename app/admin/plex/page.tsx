@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, LoaderCircle, LockKeyhole, PlugZap, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LoaderCircle, LockKeyhole, PlugZap, ShieldCheck } from "lucide-react";
 
 type PlexStatus = { connected: boolean; serverUrl?: string; machineIdentifier?: string; error?: string };
 
@@ -88,9 +88,30 @@ export default function PlexAdminPage() {
     try {
       const data = await requestApi() as PlexStatus;
       setStatus(data);
-      if (data.connected) setMessage("La connexion Plex enregistrée fonctionne.");
     } catch (err) { setError(err instanceof Error ? err.message : "Vérification impossible."); }
     finally { setBusy(false); }
+  }
+
+  async function disconnectPlex() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (!user) throw new Error("Connecte-toi à ton compte administrateur.");
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/plex/connect", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${idToken}` },
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Déconnexion Plex impossible.");
+      setStatus({ connected: false });
+      setAuthStarted(false);
+      setPinId("");
+      setPinCode("");
+      setMessage("Serveur Plex déconnecté.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Déconnexion Plex impossible.");
+    } finally { setBusy(false); }
   }
 
   useEffect(() => { if (user) void checkConnection(); }, [user]);
@@ -109,31 +130,34 @@ export default function PlexAdminPage() {
       <h1>Connecter mon serveur Plex</h1>
       <p style={s.intro}>Relie ton serveur Plex à AI FREE Movies pour préparer l’affichage de tes bibliothèques et rediffusions.</p>
 
-      {status?.connected && <div style={s.connected}><CheckCircle2 size={21}/><div><strong>Serveur Plex connecté</strong><span>{status.serverUrl}</span>{status.machineIdentifier && <small>Identifiant : {status.machineIdentifier}</small>}</div><button style={s.refresh} type="button" onClick={() => void checkConnection()} disabled={busy}><RefreshCw size={15}/></button></div>}
-
       {error && <div style={s.error}>{error}</div>}
       {message && <div style={s.success}>{message}</div>}
 
-      <section style={s.card}>
-        <div style={s.cardTitle}><PlugZap size={20}/><h2>Connexion officielle avec Plex</h2></div>
-        <p style={s.help}>Autorise AI FREE MOVIES depuis ton compte Plex. Ton token n'est pas demandé ni affiché dans cette page.</p>
-        {!authStarted ? (
-          <button style={s.primary} type="button" onClick={() => void startPlexAuthorization()} disabled={busy}>
-            {busy ? "Préparation..." : "Se connecter avec Plex"}
+      {status?.connected ? (
+        <div style={s.connected}>
+          <CheckCircle2 size={22}/>
+          <div><strong>Serveur Plex connecté</strong><span>Ton serveur est relié à AI FREE MOVIES.</span></div>
+          <button style={s.disconnect} type="button" onClick={() => void disconnectPlex()} disabled={busy}>
+            {busy ? "Déconnexion..." : "Déconnecter"}
           </button>
-        ) : (
-          <>
-            <p style={s.help}>Une page Plex s'est ouverte. Connecte-toi à ton compte et approuve AI FREE MOVIES. Reviens ensuite ici.</p>
-            <button style={s.primary} type="button" onClick={() => void finishPlexAuthorization()} disabled={busy}>
-              {busy ? "Vérification..." : "J'ai autorisé Plex"}
+        </div>
+      ) : (
+        <section style={s.card}>
+          <div style={s.cardTitle}><PlugZap size={20}/><h2>Connexion officielle avec Plex</h2></div>
+          {!authStarted ? (
+            <button style={s.primary} type="button" onClick={() => void startPlexAuthorization()} disabled={busy}>
+              {busy ? "Préparation..." : "Se connecter avec Plex"}
             </button>
-          </>
-        )}
-      </section>
-
-
-
-      <aside style={s.note}><strong>Connexion sécurisée</strong><p>Après ton autorisation, le serveur récupère automatiquement les connexions annoncées par Plex et enregistre le token chiffré. La connexion nécessite que ton serveur Plex soit allumé et accessible depuis Internet.</p></aside>
+          ) : (
+            <>
+              <p style={s.help}>Une page Plex s'est ouverte. Connecte-toi à ton compte et approuve AI FREE MOVIES. Reviens ensuite ici.</p>
+              <button style={s.primary} type="button" onClick={() => void finishPlexAuthorization()} disabled={busy}>
+                {busy ? "Vérification..." : "J'ai autorisé Plex"}
+              </button>
+            </>
+          )}
+        </section>
+      )}
     </section>
   </main>;
 }
@@ -153,7 +177,7 @@ const s: Record<string, React.CSSProperties> = {
   help:{color:"#929cac",fontSize:11,lineHeight:1.6,fontWeight:400},
   primary:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,width:"fit-content",padding:"12px 16px",border:0,borderRadius:7,background:"#e50925",color:"#fff",fontWeight:700},
   connected:{display:"flex",alignItems:"center",gap:12,marginTop:22,padding:15,border:"1px solid #2f875b",borderRadius:9,background:"#10251b",color:"#a4e5bb"},
-  refresh:{marginLeft:"auto",border:0,background:"transparent",color:"#a4e5bb"},
+  disconnect:{marginLeft:"auto",padding:"10px 14px",border:"1px solid #e45b7066",borderRadius:7,background:"#e5092518",color:"#ff9aa8",fontWeight:700,cursor:"pointer"},
   success:{marginTop:14,padding:12,borderRadius:7,background:"#123524",color:"#9ce6ba",fontSize:12},
   error:{marginTop:14,padding:12,borderRadius:7,background:"#421b25",color:"#ffabb6",fontSize:12,overflowWrap:"anywhere"},
   note:{marginTop:20,padding:18,border:"1px solid #d79a4050",borderRadius:9,background:"#241d12",color:"#e9c88e",fontSize:12,lineHeight:1.7},
