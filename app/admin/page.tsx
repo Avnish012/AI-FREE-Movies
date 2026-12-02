@@ -112,6 +112,7 @@ export default function AdminPage() {
   return <main style={styles.page}>
     <header style={styles.header}>
       <button style={styles.back} onClick={() => router.push("/")}><ArrowLeft size={17} /> Catalogue</button>
+      <button style={styles.back} onClick={() => router.push("/admin/plex")}><PlayCircle size={16} /> Connexion Plex</button>
       <div><span style={styles.brand}>AI FREE <b>MOVIES</b></span><span style={styles.subBrand}>CENTRE D’ADMINISTRATION</span></div>
       <button style={styles.back} onClick={async () => { await signOut(auth); router.replace("/login"); }}><LogOut size={16} /> Déconnexion</button>
     </header>
