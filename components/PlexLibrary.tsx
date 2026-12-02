@@ -527,7 +527,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
                     <h3 style={{ margin: "0 0 14px", fontSize: 18 }}>Films et séries</h3>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(112px,1fr))", gap: 13 }}>
                       {(actorData.filmography || []).map((credit: any) => {
-                      const matchingItem = items.find(item => item.type === (credit.type === "tv" ? "show" : "movie") && item.title.trim().toLocaleLowerCase("fr") === String(credit.title || "").trim().toLocaleLowerCase("fr"));
+                      const matchingItem = [...(libraryCache?.data?.movies || []), ...(libraryCache?.data?.series || []), ...items].find(item => item.type === (credit.type === "tv" ? "show" : "movie") && item.title.trim().toLocaleLowerCase("fr") === String(credit.title || "").trim().toLocaleLowerCase("fr"));
                       return <button key={credit.type + credit.id} type="button" onClick={() => {
                         if (matchingItem) {
                           setSelectedActorId(null);
