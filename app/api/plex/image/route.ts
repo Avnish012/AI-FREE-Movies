@@ -50,6 +50,11 @@ export async function GET(request: NextRequest) {
     if (imageUrl.origin !== new URL(serverUrl).origin) {
       return NextResponse.json({ error: "Adresse d'image Plex invalide." }, { status: 400 });
     }
+    // Plex génère une affiche adaptée aux cartes au lieu de transférer l'image originale complète.
+    imageUrl.searchParams.set("width", "420");
+    imageUrl.searchParams.set("height", "630");
+    imageUrl.searchParams.set("minSize", "1");
+    imageUrl.searchParams.set("upscale", "0");
     const upstream = await fetch(imageUrl, {
       headers: { "X-Plex-Token": token },
       signal: AbortSignal.timeout(15000), cache: "no-store",
@@ -58,7 +63,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(upstream.body, {
       headers: {
         "Content-Type": upstream.headers.get("content-type") || "image/jpeg",
-        "Cache-Control": "private, max-age=3600",
+        "Cache-Control": "private, max-age=86400, stale-while-revalidate=604800",
         "X-Content-Type-Options": "nosniff",
       },
     });
