@@ -1,4 +1,3 @@
-import { createDecipheriv, createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -6,10 +5,10 @@ export const runtime = "nodejs";
 const PROJECT_ID = "ai-free-movies";
 const FIREBASE_API_KEY = "AIzaSyAmGWWYvP4-uq5Ia5llJ-j2q0vqQB-Ieqw";
 
-async function getSignedInUser(request: NextRequest) {
+async function getAdminUser(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
   const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!idToken) throw new Error("Connecte-toi pour accéder à la bibliothèque Plex.");
+  if (!idToken) throw new Error("Connecte-toi avec le compte administrateur.");
   const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -18,20 +17,17 @@ async function getSignedInUser(request: NextRequest) {
   });
   if (!response.ok) throw new Error("Session expirée. Reconnecte-toi.");
   const identity = await response.json();
-  if (!identity.users?.[0]?.localId) throw new Error("Utilisateur introuvable.");
+  const uid = identity.users?.[0]?.localId;
+  if (!uid) throw new Error("Utilisateur introuvable.");
+  const adminResponse = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/admins/${uid}`, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" });
+  if (!adminResponse.ok || (await adminResponse.json()).fields?.active?.booleanValue !== true) throw new Error("Accès temporairement réservé à l’administrateur pendant les tests Plex.");
   return idToken;
 }
 
-function decryptToken(fields: Record<string, { stringValue?: string }>) {
-  const secret = process.env.PLEX_CONFIG_SECRET;
-  if (!secret || secret.length < 32) throw new Error("Configuration secrète Plex manquante sur le serveur.");
-  const key = createHash("sha256").update(secret).digest();
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(fields.iv?.stringValue || "", "base64"));
-  decipher.setAuthTag(Buffer.from(fields.authTag?.stringValue || "", "base64"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(fields.encryptedToken?.stringValue || "", "base64")),
-    decipher.final(),
-  ]).toString("utf8");
+function readPlexToken(fields: Record<string, { stringValue?: string }>) {
+  const token = fields.plexToken?.stringValue;
+  if (!token) throw new Error("Connexion Plex à renouveler : reconnecte le serveur depuis l’administration.");
+  return token;
 }
 
 async function getPlexConfig(idToken: string) {
@@ -45,7 +41,7 @@ async function getPlexConfig(idToken: string) {
   const fields = document.fields || {};
   const serverUrl = fields.serverUrl?.stringValue;
   if (!serverUrl) throw new Error("Adresse du serveur Plex introuvable.");
-  return { serverUrl: serverUrl.replace(/\/$/, ""), token: decryptToken(fields) };
+  return { serverUrl: serverUrl.replace(/\/$/, ""), token: readPlexToken(fields) };
 }
 
 async function plexFetch(serverUrl: string, token: string, path: string) {
@@ -62,7 +58,7 @@ async function plexFetch(serverUrl: string, token: string, path: string) {
 
 export async function GET(request: NextRequest) {
   try {
-    const idToken = await getSignedInUser(request);
+    const idToken = await getAdminUser(request);
     const { serverUrl, token } = await getPlexConfig(idToken);
     const sectionsResponse = await plexFetch(serverUrl, token, "/library/sections");
     const sectionsData = await sectionsResponse.json();
