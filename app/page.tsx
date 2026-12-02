@@ -7,7 +7,7 @@ const films = [
   { title: "The Last Horizon", category: "Science-fiction", year: "2026", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=900&q=85", description: "Aux confins de l'espace, une mission inattendue va changer le destin de l'humanité." },
   { title: "Into the Wild", category: "Aventure", year: "2025", image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900&q=85", description: "Un voyage au cœur de paysages immenses et de découvertes inattendues." },
   { title: "Dark City", category: "Thriller", year: "2025", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85", description: "Une ville pleine de secrets. Une vérité que personne ne veut révéler." },
-  { title: "Blue Planet", category: "Documentaire", year: "2024", image: "https://images.unsplash.com/photo- ocean-placeholder", description: "Explorez les merveilles cachées de notre planète." }
+  { title: "Blue Planet", category: "Documentaire", year: "2024", image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900&q=85", description: "Explorez les merveilles cachées de notre planète." }
 ];
 
 const rows = [
