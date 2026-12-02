@@ -100,6 +100,8 @@ export default function Home() {
   const [securityNotice, setSecurityNotice] = useState("");
   const [securityBusy, setSecurityBusy] = useState(false);
   const [currentDevice, setCurrentDevice] = useState("Appareil actuel");
+  const [expoSport, setExpoSport] = useState("Football");
+  const [expoView, setExpoView] = useState("direct");
   useEffect(() => {
     const ua = navigator.userAgent;
     const device = /Android/i.test(ua) ? "Téléphone ou tablette Android" : /iPhone|iPad/i.test(ua) ? "Appareil Apple" : /Windows/i.test(ua) ? "Ordinateur Windows" : /Macintosh/i.test(ua) ? "Ordinateur Mac" : "Navigateur web";
@@ -174,8 +176,8 @@ export default function Home() {
         <button className="brand brand-button" onClick={() => setActive("Accueil")}><span>AI FREE</span><b>MOVIES</b></button>
         <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu"><Menu /></button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-          {[ui("Accueil", "Home"), ui("Films", "Movies"), ui("Séries", "Series"), ui("Ma liste", "My List")].map((item, index) => (
-            <button key={item} className={active === ["Accueil", "Films", "Séries", "Ma liste"][index] ? "nav-item active" : "nav-item"} onClick={() => { setActive(["Accueil", "Films", "Séries", "Ma liste"][index]); setMenuOpen(false); }}>{item}</button>
+          {[ui("Accueil", "Home"), ui("Films", "Movies"), ui("Séries", "Series"), "Expo", ui("Ma liste", "My List")].map((item, index) => (
+            <button key={item} className={active === ["Accueil", "Films", "Séries", "Expo", "Ma liste"][index] ? "nav-item active" : "nav-item"} onClick={() => { setActive(["Accueil", "Films", "Séries", "Expo", "Ma liste"][index]); setMenuOpen(false); }}>{item}</button>
           ))}
         </nav>
         <div className="nav-actions">
@@ -325,6 +327,42 @@ export default function Home() {
               <div className="settings-footer"><span>{ui("Les réglages interactifs sont appliqués à cette session.", "Interactive settings apply to this session.")}</span><span>AI FREE MOVIES</span></div>
             </div>
           </div>
+        </section>
+      ) : active === "Expo" ? (
+        <section className="expo-page">
+          <div className="expo-page-top">
+            <button className="back-home" onClick={() => setActive("Accueil")}><ArrowLeft size={16} /> Retour à l'accueil</button>
+            <p className="eyebrow"><span className="eyebrow-line" /> AI FREE MOVIES · SPORT</p>
+            <h1>EXPO</h1>
+            <p className="films-intro">Le sport en direct et les grandes rencontres à revoir.</p>
+          </div>
+          <div className="expo-tabs" role="tablist" aria-label="Type de contenu sportif">
+            <button className={expoView === "direct" ? "expo-tab active" : "expo-tab"} onClick={() => setExpoView("direct")}><span className="expo-live-dot" /> En direct</button>
+            <button className={expoView === "replays" ? "expo-tab active" : "expo-tab"} onClick={() => setExpoView("replays")}>Rediffusions Plex</button>
+          </div>
+          <div className="expo-sports" aria-label="Sports">
+            {["Football", "Formule 1", "MMA"].map(sport => <button key={sport} className={expoSport === sport ? "expo-sport active" : "expo-sport"} onClick={() => setExpoSport(sport)}>{sport}</button>)}
+          </div>
+          <div className="expo-content">
+            {expoView === "direct" ? (
+              <div className="expo-empty">
+                <div className="expo-empty-icon">▶</div>
+                <span className="expo-kicker">SPORT · {expoSport.toUpperCase()}</span>
+                <h2>Aucun direct configuré</h2>
+                <p>Les événements {expoSport.toLowerCase()} autorisés apparaîtront ici lorsqu’une source de diffusion sera ajoutée à AI FREE Movies.</p>
+                <span className="expo-status">DIFFUSION EN DIRECT À CONFIGURER</span>
+              </div>
+            ) : (
+              <div className="expo-empty">
+                <div className="expo-empty-icon">▣</div>
+                <span className="expo-kicker">BIBLIOTHÈQUE PLEX · {expoSport.toUpperCase()}</span>
+                <h2>Les rediffusions seront ici</h2>
+                <p>Les matchs, courses et combats enregistrés seront chargés depuis votre bibliothèque Plex après sa connexion. Ils resteront séparés des directs.</p>
+                <span className="expo-status">PLEX NON CONNECTÉ</span>
+              </div>
+            )}
+          </div>
+          <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Le sport en direct. Les moments à revoir.</p><small>Les contenus seront affichés selon les sources autorisées configurées.</small></footer>
         </section>
       ) : active === "Films" ? (
         <section className="films-page">
