@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock } from "lucide-react";
+import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera } from "lucide-react";
 
 const films = [
   { title: "The Last Horizon", category: "Science-fiction", year: "2026", rating: 4.8, duration: "2 h 08", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=900&q=85", description: "Aux confins de l'espace, une mission inattendue va changer le destin de l'humanité." },
@@ -69,7 +69,7 @@ export default function Home() {
   const [selectedFilm, setSelectedFilm] = useState<(typeof films[number] | typeof series[number]) | null>(null);
   const [playNotice, setPlayNotice] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState(1);
-  const [showAllEpisodes, setShowAllEpisodes] = useState(false);
+  const [showAllEpisodes, setShowAllEpisodes] = useState(false);\n  const [profileOpen, setProfileOpen] = useState(false);\n  const [profileNotice, setProfileNotice] = useState("");
   const featured = films[0];
   const genres = ["Tous", ...Array.from(new Set(films.map(f => f.category)))];
   const visibleFilms = films.filter(f =>
