@@ -76,7 +76,7 @@ type PlexItem = {
   library: string;
 };
 
-function PlexArtwork({ path, title, year, mediaType, priority = false, artwork = "poster" }: { path: string; title: string; year?: string; mediaType: "movie" | "tv"; priority?: boolean; artwork?: "poster" | "backdrop" | "logo" }) {
+function PlexArtwork({ path, title, year, mediaType, priority = false, artwork = "poster", onLoad }: { path: string; title: string; year?: string; mediaType: "movie" | "tv"; priority?: boolean; artwork?: "poster" | "backdrop" | "logo"; onLoad?: () => void }) {
   const tmdbKey = mediaType + ":" + title.toLowerCase() + ":" + (year || "");
   const [src, setSrc] = useState(() => {
     const cached = tmdbArtworkCache.get(tmdbKey);
@@ -134,7 +134,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
     return () => { cancelled = true; };
   }, [path, title, year, mediaType, tmdbKey, artwork]);
   if (artwork === "logo" && !src) return null;
-  return src ? <img src={src} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} style={{ width: "100%", height: "100%", objectFit: artwork === "logo" ? "contain" : "cover", display: "block" }} /> : (
+  return src ? <img src={src} alt={title} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} onLoad={onLoad} style={{ width: "100%", height: "100%", objectFit: artwork === "logo" ? "contain" : "cover", display: "block" }} /> : (
     <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", color: "#7e899b", background: "linear-gradient(145deg,#202838,#0c111b)" }}>
       {title ? <Film size={30} /> : <Tv size={30} />}
     </div>
@@ -146,8 +146,10 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<PlexItem | null>(null);
+  const [logoLoaded, setLogoLoaded] = useState(false);
   const [playNotice, setPlayNotice] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
+  useEffect(() => { setLogoLoaded(false); }, [selected?.ratingKey]);
   const isMovies = kind === "movies";
   const isSports = kind === "sports";
 
@@ -291,11 +293,11 @@ export default function PlexLibrary({ kind, layout = "grid" }: { kind: "movies" 
               {selected.thumb ? <PlexArtwork path={selected.art || selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="backdrop" /> : null}
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg,rgba(9,12,19,.98) 0%,rgba(9,12,19,.82) 43%,rgba(9,12,19,.15) 100%),linear-gradient(0deg,#10141e 0%,transparent 48%)", pointerEvents: "none" }} />
               <div style={{ position: "absolute", left: "clamp(20px,5vw,58px)", right: "clamp(20px,5vw,58px)", bottom: 34, maxWidth: 650 }}>
-                <div style={{ width: "min(390px,80%)", height: 105, display: "flex", alignItems: "flex-end", marginBottom: 16, filter: "drop-shadow(0 4px 12px #000)" }}>
-                  <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="logo" />
+                <div style={{ width: "min(460px,88%)", height: 125, display: "flex", alignItems: "flex-end", marginBottom: 16, filter: "drop-shadow(0 4px 12px #000)" }}>
+                  <PlexArtwork path={selected.thumb} title={selected.title} year={selected.year} mediaType={selected.type === "show" ? "tv" : "movie"} priority artwork="logo" onLoad={() => setLogoLoaded(true)} />
                 </div>
                 <p style={{ margin: "0 0 9px", color: "#ff647a", fontSize: 10, fontWeight: 800, letterSpacing: 2.2 }}>{isSports ? "REDIFFUSION SPORTIVE" : selected.type === "show" ? "SÉRIE" : "FILM"} · PLEX</p>
-                <h2 style={{ margin: "0 0 13px", fontSize: "clamp(27px,4vw,42px)", lineHeight: 1.08, letterSpacing: "-1px", textShadow: "0 2px 18px #000" }}>{selected.title}</h2>
+                {!logoLoaded && <h2 style={{ margin: "0 0 13px", fontSize: "clamp(27px,4vw,42px)", lineHeight: 1.08, letterSpacing: "-1px", textShadow: "0 2px 18px #000" }}>{selected.title}</h2>}
                 <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", color: "#d6d9e1", fontSize: 12 }}>
                   {selected.year && <span>{selected.year}</span>}
                   {selected.year && <span style={{ color: "#687184" }}>•</span>}
