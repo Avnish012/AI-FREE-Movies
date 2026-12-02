@@ -205,3 +205,57 @@
 .movie-modal:has(.series-episodes) .movie-modal-content{
   overflow-x:hidden;
 }
+
+
+/* Settings center */
+.settings-page{min-height:100vh;padding:132px 5.5% 70px;background:radial-gradient(ellipse at 85% 0%,#24101a 0,transparent 34%),var(--bg)}
+.settings-heading{max-width:1180px;margin:0 auto 30px}
+.settings-heading h1{font:800 clamp(36px,5vw,54px) Manrope,sans-serif;letter-spacing:-2px;margin:13px 0 8px}
+.settings-heading>p:last-child{font-size:13px;color:var(--muted);margin:0}
+.settings-layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
+.settings-sidebar,.settings-panel{background:#11151e;border:1px solid #ffffff13;border-radius:12px}
+.settings-sidebar{padding:10px;display:flex;flex-direction:column;gap:5px}
+.settings-nav{min-height:47px;padding:0 12px;display:flex;align-items:center;gap:11px;border:1px solid transparent;border-radius:8px;background:transparent;color:#b8bfcc;text-align:left;font-size:12px;transition:.18s}
+.settings-nav span{flex:1}
+.settings-nav>svg:last-child{transform:rotate(-90deg);opacity:.45}
+.settings-nav:hover{background:#ffffff08;color:#fff}
+.settings-nav.active{background:#e5092518;border-color:#e5092545;color:#fff}
+.settings-nav.active>svg:first-child{color:#ff5368}
+.settings-panel{padding:25px 28px;min-height:390px}
+.settings-panel-title{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;margin-bottom:5px;border-bottom:1px solid #ffffff14;color:#e50925}
+.settings-panel-title h2{font:700 20px Manrope,sans-serif;color:#fff;margin:0 0 6px}
+.settings-panel-title p{font-size:11px;color:var(--muted);margin:0}
+.setting-row{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #ffffff10;padding:13px 0}
+.setting-row>span:first-child strong,.setting-row>span:first-child small{display:block}
+.setting-row strong{font-size:12px;color:#f1f2f5}
+.setting-row small{font-size:10px;color:#929aaa;margin-top:5px;line-height:1.5}
+.setting-row select{min-width:155px;max-width:48%;padding:10px 12px;border:1px solid #ffffff24;border-radius:7px;background:#1a202c;color:#fff;font-size:11px;outline:none}
+.setting-switch{width:43px;height:24px;flex-shrink:0;padding:3px;border:1px solid #ffffff25;border-radius:20px;background:#343b49;transition:background .2s,border-color .2s}
+.setting-switch span{display:block;width:16px;height:16px;border-radius:50%;background:#d4d8e0;transition:transform .2s}
+.setting-switch.on{background:#d91531;border-color:#ef4058}
+.setting-switch.on span{transform:translateX(18px);background:#fff}
+.setting-value{font-size:11px;color:#e8b96e;border:1px solid #e8b96e45;background:#e8b96e10;padding:7px 11px;border-radius:6px}
+.settings-note{font-size:10px;color:#aab1be;padding:12px;background:#ffffff06;border-radius:7px;margin-top:18px}
+.settings-info-card{margin-top:20px;padding:17px;border:1px solid #ffffff16;border-radius:9px;background:#ffffff06;display:flex;flex-direction:column;gap:9px}
+.settings-info-card strong{font-size:12px;color:#f2f3f6;display:flex;align-items:center;gap:8px}
+.settings-info-card>span{font-size:11px;line-height:1.7;color:#aeb5c2}
+.settings-status-dot{width:8px;height:8px;border-radius:50%;background:#e7a33c;box-shadow:0 0 10px #e7a33c70}
+.settings-footer{display:flex;justify-content:space-between;gap:12px;margin-top:30px;padding-top:15px;border-top:1px solid #ffffff12;color:#747d8d;font-size:9px;letter-spacing:.2px}
+@media(max-width:760px){
+  .settings-page{padding:105px 4% 45px}
+  .settings-heading{margin-bottom:22px}
+  .settings-layout{grid-template-columns:1fr;gap:13px}
+  .settings-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+  .settings-nav{min-width:0;min-height:43px;padding:0 8px;font-size:10px;gap:7px}
+  .settings-nav>svg:first-child{width:16px;height:16px;flex-shrink:0}
+  .settings-nav>svg:last-child{display:none}
+  .settings-panel{padding:19px 16px;min-height:350px}
+  .settings-panel-title h2{font-size:18px}
+  .setting-row{gap:10px}
+  .setting-row select{min-width:125px;font-size:10px;padding:9px 7px}
+  .settings-footer{font-size:8px}
+}
+@media(max-width:390px){
+  .settings-sidebar{grid-template-columns:1fr}
+  .settings-nav{min-height:40px}
+}
