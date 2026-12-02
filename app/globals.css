@@ -516,3 +516,21 @@
   .plex-hero-banner{height:640px;min-height:640px}
   .plex-hero-content{max-width:88%}
 }
+
+
+/* Netflix-like global search */
+.search-box{transition:width .22s ease,border-color .2s,background .2s;position:relative}
+.search-box:focus-within,.search-box-active{width:270px;border-color:#ffffff70;background:#10151f}
+.search-box input{min-width:0}
+.search-clear{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff18;color:#fff;padding:0}
+.search-clear:hover{background:#ffffff30}
+.search-results-page{min-height:75vh;padding:112px 5.5% 45px;background:linear-gradient(180deg,#111722 0,#090c12 260px)}
+.search-results-heading{margin:0 0 28px}
+.search-results-heading h1{font-family:Manrope,sans-serif;font-size:clamp(25px,4vw,38px);letter-spacing:-1px;margin:12px 0 8px}
+.search-results-heading>p:last-child{font-size:13px;color:#aeb6c4;margin:0}
+.search-results-page .plex-horizontal-row{display:none}
+@media(max-width:760px){
+ .search-box:focus-within,.search-box-active{position:absolute;right:95px;top:14px;width:min(230px,calc(100vw - 165px));height:37px;padding:0 9px;background:#10151f;border:1px solid #ffffff55;z-index:10}
+ .search-results-page{padding:88px 4% 35px}
+ .search-results-heading{margin-bottom:20px}
+}
