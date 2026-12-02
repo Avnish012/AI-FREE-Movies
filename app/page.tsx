@@ -223,7 +223,7 @@ export default function Home() {
               <div className="history-empty-icon"><History size={30} /></div>
               <h3>Votre historique est vide</h3>
               <p>Les titres apparaîtront ici automatiquement lorsque la lecture réelle sera activée et que le lecteur pourra enregistrer votre progression.</p>
-              <span className="status-pill">PLEX NON CONNECTÉ</span>
+              <span className="status-pill">BIBLIOTHÈQUE PLEX</span>
             </div>
             <div className="settings-info-card"><strong>Comment ça fonctionnera ?</strong><span>Lorsqu’un film ou un épisode sera lancé depuis le lecteur connecté, AI FREE Movies pourra enregistrer le titre, la date de lecture et votre progression pour vous permettre de reprendre plus tard.</span></div>
           </div>
@@ -382,7 +382,7 @@ export default function Home() {
             </div>
           </div>
           <PlexLibrary kind="movies" />
-          <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Projet indépendant · Connexion Plex à venir</small></footer>
+          <footer><span className="brand footer-brand"><span>AI FREE</span><b>MOVIES</b></span><p>Votre bibliothèque. Votre expérience. Votre cinéma.</p><small>Catalogue connecté à Plex</small></footer>
         </section>
       ) : (
         <>
@@ -404,7 +404,7 @@ export default function Home() {
             </section>
           )}
 
-          {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Interface de démonstration · Connexion Plex à configurer</small></div></div><span className="status-pill">PLEX NON CONNECTÉ</span></section>}
+          {active === "Accueil" && <section className="library-status"><div><span className="status-dot" /><div><strong>Votre espace cinéma</strong><small>Catalogue synchronisé depuis ton serveur Plex</small></div></div><span className="status-pill">PLEX NON CONNECTÉ</span></section>}
 
           <div className="content">
             {active === "Ma liste" ? (
