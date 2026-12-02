@@ -112,3 +112,23 @@
 .movie-modal-details span{color:var(--muted)}
 .movie-modal-details strong{color:#e8eaf0;font-weight:600}
 @media(max-width:600px){.movie-modal-backdrop{padding:10px;align-items:center}.movie-modal{max-height:94vh;border-radius:10px}.movie-modal-hero{height:235px;padding:20px}.movie-modal-content{padding:18px}.movie-modal-actions{flex-wrap:wrap}.movie-rating{flex-wrap:wrap;gap:7px}.movie-rating small{width:100%}}
+
+/* Series seasons and episode rows */
+.series-episodes{margin-top:26px;border-top:1px solid #ffffff18;padding-top:20px}
+.series-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.series-section-heading h3{font:700 17px Manrope,sans-serif;margin:0}
+.series-section-heading span{font-size:11px;color:var(--muted)}
+.season-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.season-tab{border:1px solid #ffffff25;background:#ffffff08;color:#c7cbd4;border-radius:6px;padding:9px 13px;font-size:11px}
+.season-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.episode-list{display:flex;flex-direction:column;gap:12px}
+.episode-row{display:flex;align-items:center;gap:14px;padding:10px;border:1px solid #ffffff12;background:#ffffff05;border-radius:9px;min-width:0}
+.episode-row>img{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex-shrink:0}
+.episode-copy{flex:1;min-width:0}
+.episode-copy>span{font-size:10px;color:var(--muted)}
+.episode-copy strong{display:block;font-size:13px;margin:5px 0}
+.episode-copy p{font-size:11px;line-height:1.5;color:#aeb4c0;margin:0}
+.episode-play{width:35px;height:35px;flex-shrink:0;border:1px solid #ffffff30;border-radius:50%;background:#ffffff10;color:#fff;display:grid;place-items:center}
+.episodes-more{display:block;margin:15px auto 0;border:0;background:none;color:#fff;font-size:12px;font-weight:700;padding:8px 14px}
+.episodes-empty{font-size:12px;color:var(--muted);padding:14px;background:#ffffff06;border-radius:7px}
+@media(max-width:600px){.episode-row{gap:9px;padding:8px}.episode-row>img{width:108px}.episode-copy p{font-size:10px}.episode-copy strong{font-size:11px}.episode-play{width:30px;height:30px}}
