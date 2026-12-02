@@ -433,3 +433,7 @@
  .af-player-track-select span{display:none}
  .af-player-track-select select{max-width:88px;min-width:62px;font-size:8px;padding:5px 3px}
 }
+
+.af-player-right>button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:32px;min-width:32px;height:32px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;box-shadow:none;cursor:pointer;transition:background .2s,color .2s}
+.af-player-right>button:hover{background:#ffffff18;color:#ff5368}
+.af-player-right>button:focus-visible{outline:2px solid #ed1835;outline-offset:3px}
