@@ -115,7 +115,7 @@ export default function Home() {
         <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Ouvrir le menu"><Menu /></button>
         <nav className={menuOpen ? "nav-links open" : "nav-links"}>
           {[ui("Accueil", "Home"), ui("Films", "Movies"), ui("Séries", "Series"), ui("Ma liste", "My List")].map((item, index) => (
-            <button key={item} className={active === item ? "nav-item active" : "nav-item"} onClick={() => { setActive(["Accueil", "Films", "Séries", "Ma liste"][index]); setMenuOpen(false); }}>{item}</button>
+            <button key={item} className={active === ["Accueil", "Films", "Séries", "Ma liste"][index] ? "nav-item active" : "nav-item"} onClick={() => { setActive(["Accueil", "Films", "Séries", "Ma liste"][index]); setMenuOpen(false); }}>{item}</button>
           ))}
         </nav>
         <div className="nav-actions">
