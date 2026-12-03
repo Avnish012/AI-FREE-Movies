@@ -514,7 +514,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
     if (!user || !ratingKey || !Number.isFinite(position) || position < 0) return;
     try {
       await setDoc(doc(db, "users", user.uid, "playbackProgress", ratingKey), {
-        ratingKey, title, position: completed ? 0 : Math.floor(position), duration: Math.max(0, Math.floor(duration)),
+        ratingKey, title, position: completed ? 0 : Math.floor(position), duration: Number.isFinite(duration) ? Math.max(0, Math.floor(duration)) : 0,
         completed, updatedAt: serverTimestamp(),
       }, { merge: true });
     } catch { /* la lecture continue même si la sauvegarde de progression échoue */ }
