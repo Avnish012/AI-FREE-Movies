@@ -14,6 +14,22 @@ service cloud.firestore {
     }
 
     // TEMPORAIRE : accès Plex réservé à l'administrateur pendant les tests. Le token est stocké sans chiffrement.
+    // Chaque utilisateur peut lire et modifier uniquement son propre profil.
+    // Les photos sont compressées et stockées dans Firestore, sans Firebase Storage.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["displayName", "bio", "photoData", "updatedAt"])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 180
+        && request.resource.data.photoData is string
+        && request.resource.data.photoData.size() <= 450000;
+      allow delete: if false;
+    }
+
     match /integrations/{integrationId} {
       allow read: if isAdmin() && integrationId == 'plex';
       allow write: if isAdmin() && integrationId == 'plex';
