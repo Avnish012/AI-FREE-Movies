@@ -377,7 +377,7 @@ export default function Home() {
             ) : (
               <div>
                 <div className="expo-page-top"><p className="expo-kicker">BIBLIOTHÈQUE PLEX · REDIFFUSIONS SPORTIVES</p><p className="films-intro">Retrouve ici les matchs, courses et combats enregistrés dans ta bibliothèque Plex.</p></div>
-                <PlexLibrary kind="sports" layout="row" />
+                <PlexLibrary kind="sports" layout="row" sport={expoSport} />
               </div>
             )}
           </div>
