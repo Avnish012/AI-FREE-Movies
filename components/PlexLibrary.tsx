@@ -589,6 +589,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
               </div>
             )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>Cette fiche correspond à une série. Choisis un épisode dans la liste ci-dessus pour lancer la vidéo.</div>}
+      {playerError && !playingKey && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e45b7055", borderRadius: 8, background: "#e5092510", color: "#ffb2bd", fontSize: 12 }}>{playerError}</div>}
       {playingKey && (
         <div onClick={() => { setPlayingKey(null); setPlayerError(""); }} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.96)" }}>
           <section onClick={event => event.stopPropagation()} style={{ position: "relative", width: "min(1200px,100%)", background: "#080b12", border: "1px solid #ffffff25", borderRadius: 12, overflow: "hidden", boxShadow: "0 24px 90px #000" }}>
