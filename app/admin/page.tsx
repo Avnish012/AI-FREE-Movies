@@ -6,7 +6,7 @@ import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, u
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, db, storage } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Film, Tv, Radio, PlayCircle, Image as ImageIcon, Plus, Trash2, Pencil, Upload, ShieldCheck, LogOut, RefreshCw, Save, X, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Film, Tv, Radio, PlayCircle, Image as ImageIcon, Plus, Trash2, Pencil, ShieldCheck, LogOut, RefreshCw, Save, X, LoaderCircle, Search, LayoutDashboard, Database, Activity, CircleAlert } from "lucide-react";
 
 type Section = "films" | "series" | "anime" | "live" | "plex" | "banners";
 type ContentRecord = { id: string; title?: string; category?: string; description?: string; videoUrl?: string; posterUrl?: string; bannerUrl?: string; status?: string; sport?: string; seasonCount?: string; audioTracks?: string; subtitles?: string; [key: string]: unknown };
@@ -34,6 +34,7 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [adminSearch, setAdminSearch] = useState("");
 
   useEffect(() => onAuthStateChanged(auth, async current => {
     setUser(current);
@@ -53,6 +54,7 @@ export default function AdminPage() {
   }), []);
 
   const activeSection = useMemo(() => sections.find(item => item.id === section)!, [section]);
+  const filteredRecords = useMemo(() => records.filter(record => [record.title, record.category, record.sport, record.description].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(adminSearch.trim().toLocaleLowerCase("fr"))), [records, adminSearch]);
 
   async function loadRecords() {
     setBusy(true); setError("");
@@ -109,43 +111,85 @@ export default function AdminPage() {
   if (!user) return <main style={styles.center}><ShieldCheck size={38} /><h1>Administration protégée</h1><p>Connecte-toi avec ton compte AI FREE Movies.</p><button style={styles.primary} onClick={() => router.push("/login")}>Se connecter</button></main>;
   if (!isAdmin) return <main style={styles.center}><ShieldCheck size={42} /><h1>Accès réservé à l’administrateur</h1><p>Ce compte n’a pas les autorisations nécessaires.</p>{error && <p style={styles.error}>{error}</p>}<p style={{ color: "#8791a3", fontSize: 12 }}>Compte connecté : {user.email}</p><button style={styles.secondary} onClick={() => router.push("/")}>Retour au catalogue</button></main>;
 
-  return <main style={styles.page}>
-    <header style={styles.header}>
-      <button style={styles.back} onClick={() => router.push("/")}><ArrowLeft size={17} /> Catalogue</button>
-      <button style={styles.back} onClick={() => router.push("/admin/plex")}><PlayCircle size={16} /> Connexion Plex</button>
-      <div><span style={styles.brand}>AI FREE <b>MOVIES</b></span><span style={styles.subBrand}>CENTRE D’ADMINISTRATION</span></div>
-      <button style={styles.back} onClick={async () => { await signOut(auth); router.replace("/login"); }}><LogOut size={16} /> Déconnexion</button>
+  return <main style={styles.page} className="admin-shell">
+    <header style={styles.header} className="admin-topbar">
+      <div style={styles.brandGroup}>
+        <span style={styles.brandMark}>AF</span>
+        <div><span style={styles.brand}>AI FREE <b>MOVIES</b></span><span style={styles.subBrand}>ADMIN CONTROL CENTER</span></div>
+      </div>
+      <div style={styles.headerActions}>
+        <span style={styles.adminIdentity}><span style={styles.onlineDot}/> {user.email}</span>
+        <button style={styles.back} onClick={() => router.push("/")}><ArrowLeft size={16}/> Voir le site</button>
+        <button style={styles.logout} onClick={async () => { await signOut(auth); router.replace("/login"); }}><LogOut size={16}/> Déconnexion</button>
+      </div>
     </header>
-    <section style={styles.intro}><div><span style={styles.kicker}>ESPACE PRIVÉ · ADMINISTRATEUR</span><h1>Tableau de bord</h1><p>Gère les contenus et les médias de ta plateforme.</p></div><span style={styles.secure}><ShieldCheck size={16}/> Accès sécurisé</span></section>
-    <nav style={styles.tabs}>{sections.map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => { setSection(item.id); setShowForm(false); setNotice(""); setError(""); }} style={{ ...styles.tab, ...(section === item.id ? styles.tabActive : {}) }}><Icon size={17}/>{item.label}</button>; })}</nav>
-    <section style={styles.panel}>
-      <div style={styles.panelHead}><div><h2>{activeSection.label}</h2><p>{records.length} contenu(s) enregistré(s)</p></div><div style={{ display: "flex", gap: 8 }}><button style={styles.secondary} onClick={() => void loadRecords()} disabled={busy}><RefreshCw size={15}/> Actualiser</button><button style={styles.primary} onClick={startNew}><Plus size={16}/> Ajouter</button></div></div>
-      {notice && <p style={styles.success}>{notice}</p>}{error && <p style={styles.error}>{error}</p>}
-      {showForm && <form onSubmit={saveRecord} style={styles.form}>
-        <div style={styles.formHead}><h3>{editingId ? "Modifier le contenu" : "Ajouter un contenu"}</h3><button type="button" style={styles.close} onClick={() => setShowForm(false)}><X size={18}/></button></div>
-        <label style={styles.field}>Titre *<input style={styles.input} required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Nom du contenu"/></label>
-        <div style={styles.twoCols}>
-          <label style={styles.field}>Catégorie<input style={styles.input} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Action, Documentaire..."/></label>
-          <label style={styles.field}>{section === "live" ? "Sport" : "État"}{section === "live" ? <select style={styles.input} value={form.sport} onChange={e => setForm({ ...form, sport: e.target.value })}><option>Football</option><option>Formule 1</option><option>MMA</option></select> : <select style={styles.input} value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option value="published">Publié</option><option value="draft">Brouillon</option></select>}</label>
-        </div>
-        <label style={styles.field}>Description<textarea style={{ ...styles.input, minHeight: 80, resize: "vertical" }} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Résumé et informations..."/></label>
-        <label style={styles.field}>Lien vidéo / flux / Plex<input style={styles.input} value={form.videoUrl} onChange={e => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://..."/></label>
-        {(section === "series" || section === "anime") && <label style={styles.field}>Nombre de saisons<input style={styles.input} value={form.seasonCount} onChange={e => setForm({ ...form, seasonCount: e.target.value })} placeholder="Ex. 2"/></label>}
-        <div style={styles.twoCols}>
-          <label style={styles.field}>URL de l’affiche<input style={styles.input} value={form.posterUrl} onChange={e => setForm({ ...form, posterUrl: e.target.value })} placeholder="https://..."/></label>
-          <label style={styles.field}>URL de la bannière<input style={styles.input} value={form.bannerUrl} onChange={e => setForm({ ...form, bannerUrl: e.target.value })} placeholder="https://..."/></label>
-        </div>
-        <div style={styles.twoCols}>
-          <label style={styles.field}>Importer une affiche<input style={styles.file} type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) void uploadImage(file, "poster").catch(() => setError("Échec de l’envoi de l’affiche. Vérifie Firebase Storage.")); }}/></label>
-          <label style={styles.field}>Importer une bannière<input style={styles.file} type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) void uploadImage(file, "banner").catch(() => setError("Échec de l’envoi de la bannière. Vérifie Firebase Storage.")); }}/></label>
-        </div>
-        <label style={styles.field}>Pistes audio (informations / langues)<input style={styles.input} value={form.audioTracks} onChange={e => setForm({ ...form, audioTracks: e.target.value })} placeholder="Français, English..."/></label>
-        <label style={styles.field}>Sous-titres (URL .vtt)<input style={styles.input} value={form.subtitles} onChange={e => setForm({ ...form, subtitles: e.target.value })} placeholder="https://.../fr.vtt"/></label>
-        <div style={styles.formActions}><button type="button" style={styles.secondary} onClick={() => setShowForm(false)}>Annuler</button><button type="submit" style={styles.primary} disabled={busy}><Save size={16}/>{busy ? "Enregistrement..." : "Enregistrer"}</button></div>
-      </form>}
-      {busy && !showForm ? <p style={styles.muted}>Chargement...</p> : records.length === 0 ? <div style={styles.empty}><Film size={30}/><strong>Aucun contenu pour le moment</strong><span>Utilise « Ajouter » pour commencer à remplir cette section.</span></div> : <div style={styles.list}>{records.map(record => <article key={record.id} style={styles.item}>{record.posterUrl ? <img src={record.posterUrl} alt="" style={styles.thumb}/> : <div style={styles.thumbBlank}><Film size={20}/></div>}<div style={styles.itemInfo}><strong>{record.title || "Sans titre"}</strong><span>{record.category || record.sport || activeSection.label} · {record.status === "draft" ? "Brouillon" : "Publié"}</span><small>{record.description || "Aucune description"}</small></div><button style={styles.iconBtn} title="Modifier" onClick={() => startEdit(record)}><Pencil size={16}/></button><button style={styles.iconBtnDanger} title="Supprimer" onClick={() => void removeRecord(record)}><Trash2 size={16}/></button></article>)}</div>}
+
+    <section style={styles.hero}>
+      <div><span style={styles.kicker}>ESPACE PRIVÉ · CONTRÔLE DE LA PLATEFORME</span><h1>Administration</h1><p>Un espace centralisé pour piloter les contenus, les diffusions et l'identité de AI FREE MOVIES.</p></div>
+      <div style={styles.secure}><ShieldCheck size={16}/> Session administrateur vérifiée</div>
     </section>
-    <footer style={styles.footer}>AI FREE MOVIES · Administration · {user.email}</footer>
+
+    <section style={styles.stats} className="admin-stats">
+      <article style={styles.statCard}><span style={styles.statIcon}><Database size={18}/></span><div><small>CONTENUS DANS CETTE RUBRIQUE</small><strong>{records.length}</strong><span>{activeSection.label}</span></div></article>
+      <article style={styles.statCard}><span style={styles.statIcon}><Activity size={18}/></span><div><small>ÉTAT DU PANNEAU</small><strong style={{fontSize:19}}>Opérationnel</strong><span>Connexion Firebase active</span></div></article>
+      <article style={styles.statCard}><span style={styles.statIcon}><ShieldCheck size={18}/></span><div><small>ACCÈS</small><strong style={{fontSize:19}}>Privé</strong><span>Administrateur unique</span></div></article>
+    </section>
+
+    <div style={styles.workspace} className="admin-workspace">
+      <aside style={styles.sidebar}>
+        <div style={styles.sideLabel}>GESTION DU CONTENU</div>
+        <button style={{...styles.navItem,...(section === "films" ? styles.navActive : {})}} onClick={() => {setSection("films");setShowForm(false);setNotice("");setError("");}}><Film size={17}/> Films <span>{section==="films" ? records.length : ""}</span></button>
+        <button style={{...styles.navItem,...(section === "series" ? styles.navActive : {})}} onClick={() => {setSection("series");setShowForm(false);setNotice("");setError("");}}><Tv size={17}/> Séries <span>{section==="series" ? records.length : ""}</span></button>
+        <button style={{...styles.navItem,...(section === "anime" ? styles.navActive : {})}} onClick={() => {setSection("anime");setShowForm(false);setNotice("");setError("");}}><PlayCircle size={17}/> Animés <span>{section==="anime" ? records.length : ""}</span></button>
+        <div style={styles.sideDivider}/>
+        <div style={styles.sideLabel}>DIFFUSION & MÉDIAS</div>
+        <button style={{...styles.navItem,...(section === "live" ? styles.navActive : {})}} onClick={() => {setSection("live");setShowForm(false);setNotice("");setError("");}}><Radio size={17}/> Directs sportifs <span>{section==="live" ? records.length : ""}</span></button>
+        <button style={{...styles.navItem,...(section === "plex" ? styles.navActive : {})}} onClick={() => {setSection("plex");setShowForm(false);setNotice("");setError("");}}><PlayCircle size={17}/> Rediffusions Plex <span>{section==="plex" ? records.length : ""}</span></button>
+        <button style={{...styles.navItem,...(section === "banners" ? styles.navActive : {})}} onClick={() => {setSection("banners");setShowForm(false);setNotice("");setError("");}}><ImageIcon size={17}/> Bannières <span>{section==="banners" ? records.length : ""}</span></button>
+        <div style={styles.sideDivider}/>
+        <button style={styles.plexLink} onClick={() => router.push("/admin/plex")}><PlayCircle size={17}/> Connexion serveur Plex <span>↗</span></button>
+        <div style={styles.sidebarNote}><ShieldCheck size={15}/><span>Les modifications sont réservées au compte administrateur autorisé.</span></div>
+      </aside>
+
+      <section style={styles.panel}>
+        <div style={styles.panelHead}>
+          <div><span style={styles.sectionEyebrow}>BIBLIOTHÈQUE · GESTION</span><h2>{activeSection.label}</h2><p>Ajoute, recherche, modifie et retire les éléments de cette rubrique.</p></div>
+          <div style={styles.panelActions}><button style={styles.secondary} onClick={() => void loadRecords()} disabled={busy}><RefreshCw size={15}/> Actualiser</button><button style={styles.primary} onClick={startNew}><Plus size={16}/> Ajouter un contenu</button></div>
+        </div>
+
+        <div style={styles.toolbar}>
+          <label style={styles.searchBox}><Search size={16}/><input aria-label="Rechercher un contenu" value={adminSearch} onChange={e=>setAdminSearch(e.target.value)} placeholder="Rechercher par titre, catégorie ou description…"/></label>
+          <span style={styles.resultCount}>{filteredRecords.length} / {records.length} élément(s)</span>
+        </div>
+
+        {notice && <p style={styles.success}>{notice}</p>}{error && <p style={styles.error}><CircleAlert size={16}/>{error}</p>}
+        {showForm && <form onSubmit={saveRecord} style={styles.form}>
+          <div style={styles.formHead}><div><span style={styles.sectionEyebrow}>{editingId ? "MISE À JOUR" : "NOUVEL ÉLÉMENT"}</span><h3>{editingId ? "Modifier le contenu" : "Ajouter un contenu"}</h3></div><button type="button" style={styles.close} onClick={() => setShowForm(false)}><X size={18}/></button></div>
+          <label style={styles.field}>Titre *<input style={styles.input} required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Nom du contenu"/></label>
+          <div style={styles.twoCols}>
+            <label style={styles.field}>Catégorie<input style={styles.input} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Action, Documentaire..."/></label>
+            <label style={styles.field}>{section === "live" ? "Sport" : "État"}{section === "live" ? <select style={styles.input} value={form.sport} onChange={e => setForm({ ...form, sport: e.target.value })}><option>Football</option><option>Formule 1</option><option>MMA</option></select> : <select style={styles.input} value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option value="published">Publié</option><option value="draft">Brouillon</option></select>}</label>
+          </div>
+          <label style={styles.field}>Description<textarea style={{ ...styles.input, minHeight: 88, resize: "vertical" }} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Résumé et informations..."/></label>
+          <label style={styles.field}>Lien vidéo / flux / Plex<input style={styles.input} value={form.videoUrl} onChange={e => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://..."/></label>
+          {(section === "series" || section === "anime") && <label style={styles.field}>Nombre de saisons<input style={styles.input} value={form.seasonCount} onChange={e => setForm({ ...form, seasonCount: e.target.value })} placeholder="Ex. 2"/></label>}
+          <div style={styles.twoCols}>
+            <label style={styles.field}>URL de l’affiche<input style={styles.input} value={form.posterUrl} onChange={e => setForm({ ...form, posterUrl: e.target.value })} placeholder="https://..."/></label>
+            <label style={styles.field}>URL de la bannière<input style={styles.input} value={form.bannerUrl} onChange={e => setForm({ ...form, bannerUrl: e.target.value })} placeholder="https://..."/></label>
+          </div>
+          <div style={styles.twoCols}>
+            <label style={styles.field}>Importer une affiche<input style={styles.file} type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) void uploadImage(file, "poster").catch(() => setError("Échec de l’envoi de l’affiche. Vérifie Firebase Storage.")); }}/></label>
+            <label style={styles.field}>Importer une bannière<input style={styles.file} type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) void uploadImage(file, "banner").catch(() => setError("Échec de l’envoi de la bannière. Vérifie Firebase Storage.")); }}/></label>
+          </div>
+          <label style={styles.field}>Pistes audio (informations / langues)<input style={styles.input} value={form.audioTracks} onChange={e => setForm({ ...form, audioTracks: e.target.value })} placeholder="Français, English..."/></label>
+          <label style={styles.field}>Sous-titres (URL .vtt)<input style={styles.input} value={form.subtitles} onChange={e => setForm({ ...form, subtitles: e.target.value })} placeholder="https://.../fr.vtt"/></label>
+          <div style={styles.formActions}><button type="button" style={styles.secondary} onClick={() => setShowForm(false)}>Annuler</button><button type="submit" style={styles.primary} disabled={busy}><Save size={16}/>{busy ? "Enregistrement..." : "Enregistrer"}</button></div>
+        </form>}
+
+        {busy && !showForm ? <div style={styles.empty}><LoaderCircle className="auth-spinner"/><span>Chargement des contenus…</span></div> : filteredRecords.length === 0 ? <div style={styles.empty}><Film size={30}/><strong>{adminSearch ? "Aucun résultat" : "Cette rubrique est vide"}</strong><span>{adminSearch ? "Essaie un autre terme de recherche." : "Ajoute ton premier élément avec le bouton « Ajouter un contenu »."}</span></div> : <div style={styles.list}>{filteredRecords.map(record => <article key={record.id} style={styles.item}>{record.posterUrl ? <img src={record.posterUrl} alt="" style={styles.thumb}/> : <div style={styles.thumbBlank}><Film size={20}/></div>}<div style={styles.itemInfo}><strong>{record.title || "Sans titre"}</strong><span>{record.category || record.sport || activeSection.label} · {record.status === "draft" ? "Brouillon" : "Publié"}</span><small>{record.description || "Aucune description"}</small></div><button style={styles.iconBtn} title="Modifier" onClick={() => startEdit(record)}><Pencil size={16}/></button><button style={styles.iconBtnDanger} title="Supprimer" onClick={() => void removeRecord(record)}><Trash2 size={16}/></button></article>)}</div>}
+      </section>
+    </div>
+    <footer style={styles.footer}>AI FREE MOVIES · CONSOLE D’ADMINISTRATION · {user.email}</footer>
   </main>;
 }
 
