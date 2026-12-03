@@ -292,10 +292,17 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             setPlayerLoading(false);
             if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
               const status = Number(data.response?.code || 0);
-              const detail = String(data.details || data.type || "erreur réseau");
+              const body = data.response?.data;
+              let serverMessage = typeof body === "string" ? body : "";
+              if (!serverMessage && typeof data.response?.text === "string") serverMessage = data.response.text;
+              try {
+                const parsed = JSON.parse(serverMessage);
+                if (typeof parsed.error === "string") serverMessage = parsed.error;
+              } catch {}
+              const detail = serverMessage || String(data.reason || data.details || data.type || "erreur réseau");
               setPlayerError(status > 0
-                ? `Erreur du flux Plex (HTTP ${status}). Détail : ${detail}.`
-                : `Le flux Plex est inaccessible. Détail : ${detail}. Vérifie que le serveur Plex est joignable depuis Render.`);
+                ? `Erreur du flux Plex (HTTP ${status}). ${detail}`
+                : `Le flux Plex est inaccessible. ${detail} Vérifie que le serveur Plex est joignable depuis Render.`);
             } else {
               const detail = String(data.details || data.type || "format inconnu");
               setPlayerError(`Le lecteur ne peut pas décoder le flux Plex. Détail : ${detail}. Vérifie le transcodage sur le serveur.`);
