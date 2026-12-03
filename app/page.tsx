@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, sendPasswordResetEmail, signOut } from "firebase/auth";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { onAuthStateChanged, sendPasswordResetEmail, signOut, updateProfile } from "firebase/auth";
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import Link from "next/link";
 import VideoPlayer from "@/components/VideoPlayer";
@@ -82,10 +82,23 @@ export default function Home() {
   const [profileNotice, setProfileNotice] = useState("");
   const [profileName, setProfileName] = useState("Utilisateur");
   const [profileEmail, setProfileEmail] = useState("");
-  useEffect(() => onAuthStateChanged(auth, user => {
+  const [profilePhoto, setProfilePhoto] = useState("");
+  const [profileError, setProfileError] = useState("");
+  useEffect(() => onAuthStateChanged(auth, async user => {
     setAuthenticated(!!user);
     setProfileName(user?.displayName || user?.email?.split("@")[0] || "Utilisateur");
     setProfileEmail(user?.email || "");
+    if (user) {
+      try {
+        const profileSnapshot = await getDoc(doc(db, "users", user.uid));
+        if (profileSnapshot.exists()) {
+          const data = profileSnapshot.data();
+          setProfileName(String(data.displayName || user.displayName || user.email?.split("@")[0] || "Utilisateur"));
+          setProfileBio(String(data.bio || ""));
+          setProfilePhoto(typeof data.photoData === "string" ? data.photoData : "");
+        } else { setProfileBio(""); setProfilePhoto(""); }
+      } catch { setProfileError("Impossible de charger toutes les informations du profil."); }
+    } else { setProfileBio(""); setProfilePhoto(""); }
     setAuthReady(true);
   }), []);
   const [profileBio, setProfileBio] = useState("");
@@ -153,6 +166,48 @@ export default function Home() {
     f.title.toLowerCase().includes(search.toLowerCase())
   );
 
+  const handleProfilePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setProfileError("Choisis un fichier image."); return; }
+    if (file.size > 5 * 1024 * 1024) { setProfileError("La photo doit faire moins de 5 Mo."); return; }
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      const size = 256;
+      const scale = Math.min(size / image.width, size / image.height);
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) { URL.revokeObjectURL(objectUrl); setProfileError("Impossible de traiter cette image."); return; }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const compressed = canvas.toDataURL("image/jpeg", 0.72);
+      URL.revokeObjectURL(objectUrl);
+      if (compressed.length > 450000) { setProfileError("Cette photo est trop volumineuse. Choisis une autre image."); return; }
+      setProfilePhoto(compressed); setProfileSaved(false); setProfileError("");
+    };
+    image.onerror = () => { URL.revokeObjectURL(objectUrl); setProfileError("Cette image ne peut pas être ouverte."); };
+    image.src = objectUrl;
+  };
+
+  const saveProfile = async () => {
+    const user = auth.currentUser;
+    if (!user) { setProfileError("Connecte-toi pour modifier ton profil."); return; }
+    if (!profileName.trim()) { setProfileError("Le nom affiché ne peut pas être vide."); return; }
+    setProfileError(""); setProfileSaved(false);
+    try {
+      await updateProfile(user, { displayName: profileName.trim() });
+      await setDoc(doc(db, "users", user.uid), {
+        displayName: profileName.trim(), bio: profileBio.slice(0, 180), photoData: profilePhoto, updatedAt: serverTimestamp()
+      }, { merge: true });
+      setProfileName(profileName.trim()); setProfileSaved(true);
+    } catch (error) {
+      setProfileError(error instanceof Error ? "Enregistrement impossible : " + error.message : "Enregistrement impossible. Vérifie les règles Firestore.");
+    }
+  };
+
   const handlePasswordReset = async () => {
     const email = auth.currentUser?.email;
     if (!email) {
@@ -215,10 +270,10 @@ export default function Home() {
           <div className="profile-menu-wrap">
             <button className={profileOpen ? "profile profile-active" : "profile"} aria-label="Ouvrir le profil" aria-expanded={profileOpen} onClick={() => { setProfileOpen(!profileOpen); setProfileNotice(""); }}><span>{profileInitial}</span><ChevronDown size={13} /></button>
             {profileOpen && <div className="profile-dropdown">
-              <div className="profile-dropdown-head"><div className="profile-avatar">{profileInitial}</div><div><strong>{profileName}</strong><span>{ui("Compte Firebase", "Local profile · Demo")}</span></div></div>
+              <div className="profile-dropdown-head"><div className="profile-avatar">{profilePhoto ? <img src={profilePhoto} alt="Photo de profil" /> : profileInitial}</div><div><strong>{profileName}</strong><span>{ui("Compte Firebase", "Local profile · Demo")}</span></div></div>
               <div className="profile-menu-list">
                 <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><UserRound size={17}/><span>{ui("Mon profil", "My Profile")}</span><ChevronDown size={14}/></button>
-                <button onClick={() => setProfileNotice("Photo de profil : cette option sera activée avec les comptes utilisateurs.")}><Camera size={17}/><span>{ui("Photo et informations", "Photo and information")}</span><ChevronDown size={14}/></button>
+                <button onClick={() => { setActive("Mon profil"); setProfileOpen(false); setProfileNotice(""); }}><Camera size={17}/><span>{ui("Photo et informations", "Photo and information")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Paramètres"); setProfileOpen(false); setProfileNotice(""); }}><Settings size={17}/><span>{ui("Paramètres du compte", "Account settings")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Ma liste"); setProfileOpen(false); }}><Heart size={17}/><span>{ui("Mes favoris", "My Favorites")}</span><ChevronDown size={14}/></button>
                 <button onClick={() => { setActive("Historique de visionnage"); setProfileOpen(false); setProfileNotice(""); }}><History size={17}/><span>{ui("Historique de visionnage", "Watch History")}</span><ChevronDown size={14}/></button>
@@ -289,17 +344,18 @@ export default function Home() {
           </div>
           <div className="profile-editor">
             <div className="profile-editor-summary">
-              <div className="profile-editor-avatar">{profileInitial}</div>
-              <div><strong>{profileName}</strong><span>Compte Firebase</span></div>
+              <div className="profile-editor-avatar">{profilePhoto ? <img src={profilePhoto} alt="Photo de profil" /> : profileInitial}</div>
+              <div><strong>{profileName}</strong><span>Compte Firebase</span><label className="profile-photo-upload"><Camera size={15}/> Changer la photo <input type="file" accept="image/*" onChange={handleProfilePhotoChange} /></label></div>
             </div>
             <div className="profile-form">
               <label><span>Nom affiché</span><input value={profileName} onChange={event => { setProfileName(event.target.value); setProfileSaved(false); }} maxLength={40} placeholder="Votre nom" /></label>
-              <label><span>Adresse e-mail</span><input type="email" value={profileEmail} onChange={event => { setProfileEmail(event.target.value); setProfileSaved(false); }} placeholder="vous@exemple.com" /></label>
+              <label><span>Adresse e-mail</span><input type="email" value={profileEmail} readOnly /><small className="profile-field-help">L’adresse e-mail est liée à ton compte de connexion.</small></label>
               <label><span>À propos de moi</span><textarea value={profileBio} onChange={event => { setProfileBio(event.target.value); setProfileSaved(false); }} maxLength={180} rows={4} placeholder="Quelques mots sur vous (facultatif)..." /></label>
-              <div className="profile-form-actions"><span>{profileSaved ? "Modifications appliquées à cette session." : "Vos informations restent locales pour le moment."}</span><button className="primary-button" onClick={() => setProfileSaved(true)} disabled={!profileName.trim()}>Enregistrer</button></div>
+              <div className="profile-form-actions"><span>{profileSaved ? "Profil enregistré sur ton compte." : "Tes modifications seront synchronisées avec ton compte."}</span><button className="primary-button" onClick={saveProfile} disabled={!profileName.trim()}>Enregistrer</button></div>
+              {profileError && <p className="profile-save-error" role="alert">{profileError}</p>}
             </div>
           </div>
-          <p className="profile-page-note">La photo personnalisée, la sauvegarde permanente et la synchronisation entre appareils seront ajoutées avec le système de comptes utilisateurs.</p>
+          <p className="profile-page-note">Ta photo, ton nom et ta présentation sont enregistrés dans ton profil Firebase. La photo est compressée avant l’enregistrement.</p>
         </section>
       ) : active === "Paramètres" ? (
         <section className="settings-page">
