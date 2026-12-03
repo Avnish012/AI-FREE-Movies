@@ -170,6 +170,11 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem("ai-free-movies-favorites") || "[]"); if (Array.isArray(saved)) setFavoriteIds(saved.filter((id): id is string => typeof id === "string")); } catch { setFavoriteIds([]); }
@@ -725,7 +730,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                 <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
                   <button type="button" onClick={() => { const next = !isMuted; setIsMuted(next); if (videoRef.current) videoRef.current.muted = next; }} aria-label={isMuted ? "Activer le son" : "Couper le son"} title={isMuted ? "Activer le son" : "Couper le son"} style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isMuted || volume === 0 ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>
                   <input aria-label="Volume" type="range" min={0} max={1} step={0.05} value={isMuted ? 0 : volume} onChange={event => changeVolume(Number(event.target.value))} style={{ width: 86, accentColor: "#e50925", cursor: "pointer" }}/>
-                  <button type="button" onClick={() => { void togglePlayerFullscreen(); setIsFullscreen(value => !value); }} aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"} title={isFullscreen ? "Quitter le plein écran" : "Plein écran"} style={{ width: 36, height: 36, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isFullscreen ? <Minimize size={19}/> : <Maximize size={19}/>}</button>
+                  <button type="button" onClick={() => { void togglePlayerFullscreen(); }} aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"} title={isFullscreen ? "Quitter le plein écran" : "Plein écran"} style={{ width: 36, height: 36, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isFullscreen ? <Minimize size={19}/> : <Maximize size={19}/>}</button>
                 </div>
               </div>
             </div>
