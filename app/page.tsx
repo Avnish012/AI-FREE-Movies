@@ -26,7 +26,7 @@ function LiveCountdown({ startAt }: { startAt: string }) {
   const minutes = Math.floor((remaining % 3600) / 60);
   const seconds = remaining % 60;
   const pad = (value: number) => String(value).padStart(2, "0");
-  return <div className="expo-countdown" aria-live="off"><small>DÉBUT DANS</small><strong>{days > 0 ? `${days}j ` : ""}{pad(hours)}:{pad(minutes)}:{pad(seconds)}</strong></div>;
+  return <div className="expo-countdown" aria-live="off" style={{display:"inline-flex",flexDirection:"column",gap:3,margin:"9px 0",padding:"9px 12px",border:"1px solid #e94b623d",borderRadius:8,background:"#e5092512",width:"fit-content"}}><small style={{fontSize:9,letterSpacing:1.5,color:"#ff8a9b",fontWeight:800}}>DÉBUT DANS</small><strong style={{fontSize:22,fontVariantNumeric:"tabular-nums",letterSpacing:1,color:"#fff"}}>{days > 0 ? `${days}j ` : ""}{pad(hours)}:{pad(minutes)}:{pad(seconds)}</strong></div>;
 }
 
 const films = [
@@ -132,7 +132,7 @@ export default function Home() {
   const [liveSportsLoading, setLiveSportsLoading] = useState(false);
   const [liveSportsError, setLiveSportsError] = useState("");
   useEffect(() => {
-    if (active !== "Expo" || expoView !== "direct" || !auth.currentUser) return;
+    if ((active !== "Expo" && active !== "Accueil") || (active === "Expo" && expoView !== "direct") || !auth.currentUser) return;
     let cancelled = false;
     async function loadLiveSports() {
       setLiveSportsLoading(true); setLiveSportsError("");
@@ -511,6 +511,7 @@ export default function Home() {
                 <div className="expo-home-categories">
                   {["Football", "Formule 1", "MMA"].map(sport => <button key={sport} onClick={() => { setExpoSport(sport); setExpoView("direct"); setActive("Expo"); }}><span>{sport === "Football" ? "⚽" : sport === "Formule 1" ? "🏎️" : "🥊"}</span><strong>{sport}</strong><small>Accéder aux directs</small></button>)}
                 </div>
+                {liveSports.length > 0 && <div className="expo-home-categories" style={{marginTop:14}}>{liveSports.slice(0,3).map(item => <article key={item.id} style={{minWidth:0,padding:14,border:"1px solid #ffffff1a",borderRadius:12,background:"#111722",display:"flex",flexDirection:"column",gap:5}}>{item.bannerUrl || item.posterUrl ? <img src={item.bannerUrl || item.posterUrl} alt="" style={{width:"100%",height:100,objectFit:"cover",borderRadius:8}}/> : null}<small style={{color:"#ff8293",fontWeight:800}}>{item.sport.toUpperCase()}</small><strong>{item.title}</strong><LiveCountdown startAt={item.startAt}/><button className="expo-watch-link" onClick={() => {setExpoSport(item.sport);setExpoView("direct");setActive("Expo");}}>Voir l’événement</button></article>)}</div>}
                 <p className="expo-home-note">Les rediffusions sportives seront chargées depuis Plex dans l'onglet Rediffusions.</p>
               </section>}
               <PlexLibrary kind="series" layout="row" />
