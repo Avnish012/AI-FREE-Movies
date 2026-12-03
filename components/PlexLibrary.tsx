@@ -802,7 +802,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
               <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
               <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Retourner au catalogue" title="Retour au catalogue" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff", cursor: "pointer" }}><X size={19}/></button>
             </div>
-            <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: isFullscreen ? "1 1 0%" : "0 1 auto", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
+            <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: "1 1 0%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
               <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
                 onPlay={() => { setIsPlaying(true); setPlayerLoading(false); }} onPlaying={() => setPlayerLoading(false)} onWaiting={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeking={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeked={() => setPlayerLoading(false)} onCanPlay={() => setPlayerLoading(false)} onPause={() => { setIsPlaying(false); setPlayerLoading(false); }}
                 onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
@@ -810,7 +810,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                 onVolumeChange={event => { setVolume(event.currentTarget.volume); setIsMuted(event.currentTarget.muted); }}
                 onLoadedMetadata={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
                 onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }}
-                style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxWidth: "100%", maxHeight: isFullscreen ? "100%" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", background: "#000", flex: "0 1 auto" }} />
+                style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxWidth: "100%", maxHeight: isFullscreen ? "100%" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", objectPosition: "center center", background: "#000", flex: isFullscreen ? "1 1 auto" : "0 1 auto", minWidth: 0, minHeight: 0 }} />
               {playerLoading && !playerError && <div role="status" aria-live="polite" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, color: "#fff", background: "#0009", fontSize: 13, pointerEvents: "none" }}>
                 <span aria-hidden="true" style={{ width: 48, height: 48, border: "4px solid #ffffff35", borderTopColor: "#e50925", borderRadius: "50%", animation: "plex-buffer-spin .8s linear infinite" }}/>
                 <span>{isPlaying ? "Connexion lente… Reprise de la vidéo" : "Chargement de la vidéo…"}</span>
