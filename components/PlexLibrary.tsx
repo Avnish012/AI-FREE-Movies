@@ -804,14 +804,18 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             </div>
             <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: isFullscreen ? "1 1 0%" : "0 1 auto", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
               <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
-                onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)}
+                onPlay={() => { setIsPlaying(true); setPlayerLoading(false); }} onPlaying={() => setPlayerLoading(false)} onWaiting={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeking={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeked={() => setPlayerLoading(false)} onCanPlay={() => setPlayerLoading(false)} onPause={() => { setIsPlaying(false); setPlayerLoading(false); }}
                 onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
                 onDurationChange={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
                 onVolumeChange={event => { setVolume(event.currentTarget.volume); setIsMuted(event.currentTarget.muted); }}
                 onLoadedMetadata={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
                 onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }}
                 style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxWidth: "100%", maxHeight: isFullscreen ? "100%" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", background: "#000", flex: "0 1 auto" }} />
-              {playerLoading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#fff", background: "#0008", fontSize: 13 }}>Connexion sécurisée à Plex…</div>}
+              {playerLoading && !playerError && <div role="status" aria-live="polite" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, color: "#fff", background: "#0009", fontSize: 13, pointerEvents: "none" }}>
+                <span aria-hidden="true" style={{ width: 48, height: 48, border: "4px solid #ffffff35", borderTopColor: "#e50925", borderRadius: "50%", animation: "plex-buffer-spin .8s linear infinite" }}/>
+                <span>{isPlaying ? "Connexion lente… Reprise de la vidéo" : "Chargement de la vidéo…"}</span>
+                <style>{'@keyframes plex-buffer-spin { to { transform: rotate(360deg); } }'}</style>
+              </div>}
               {playerError && <div style={{ position: "absolute", left: 12, right: 12, top: 12, padding: 12, borderRadius: 8, color: "#ffb2bd", background: "#300b13ed", fontSize: 12 }}>{playerError}</div>}
             </div>
             <div style={{ padding: "9px 14px 12px", background: "linear-gradient(180deg,#111722,#080b12)", color: "#fff" }}>
