@@ -885,7 +885,15 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             </div>
             <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: "1 1 0%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
               <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
-                onPlay={() => { setIsPlaying(true); setPlayerLoading(false); }} onPlaying={() => setPlayerLoading(false)} onWaiting={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeking={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeked={() => setPlayerLoading(false)} onCanPlay={() => setPlayerLoading(false)} onPause={() => { setIsPlaying(false); setPlayerLoading(false); }}
+                onPlay={() => { setIsPlaying(true); setPlayerLoading(false); }} onPlaying={() => setPlayerLoading(false)} onWaiting={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeking={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeked={() => setPlayerLoading(false)} onCanPlay={() => setPlayerLoading(false)} onPause={event => {
+                  setIsPlaying(false);
+                  setPlayerLoading(false);
+                  const video = event.currentTarget;
+                  if (playingKey && video.currentTime > 0) {
+                    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : videoDuration;
+                    void savePlaybackProgress(playingKey, playingTitle, video.currentTime, duration);
+                  }
+                }}
                 onTimeUpdate={event => { const video = event.currentTarget; const position = video.currentTime; setCurrentTime(position); if (playingKey && position > 5 && position - lastProgressSaveRef.current >= 5) { lastProgressSaveRef.current = position; const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : videoDuration; void savePlaybackProgress(playingKey, playingTitle, position, duration); } }}
                 onDurationChange={event => {
                   const video = event.currentTarget;
