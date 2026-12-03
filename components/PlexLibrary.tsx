@@ -56,7 +56,8 @@ async function getArtwork(path: string, token: string): Promise<string | null> {
   finally { artworkRequests.delete(path); }
 }
 
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { Film, Tv, RefreshCw, X, Play, Pause, Info, ChevronLeft, ChevronRight, Heart, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward, Captions, Languages } from "lucide-react";
 
 type PlexItem = {
@@ -169,6 +170,9 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [playingTitle, setPlayingTitle] = useState("");
   const [playerError, setPlayerError] = useState("");
   const [playerLoading, setPlayerLoading] = useState(false);
+  const [pendingResume, setPendingResume] = useState<{ ratingKey: string; title: string; position: number; duration: number } | null>(null);
+  const pendingSeekRef = useRef(0);
+  const lastProgressSaveRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerContainerRef = useRef<HTMLElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -454,7 +458,11 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       : Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
   }
 
-  async function startPlayback(ratingKey: string, title: string) {
+  async function startPlayback(ratingKey: string, title: string, resumeAt = 0) {
+    pendingSeekRef.current = Math.max(0, resumeAt);
+    lastProgressSaveRef.current = Math.max(0, resumeAt);
+    setCurrentTime(Math.max(0, resumeAt));
+    setVideoDuration(0);
     setPlayerError("");
     setPlayerLoading(true);
     try {
@@ -477,6 +485,45 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
     } finally {
       setPlayerLoading(false);
     }
+  }
+
+  async function requestPlayback(ratingKey: string, title: string) {
+    const user = auth.currentUser;
+    if (!user) { setPlayerError("Connecte-toi pour lire cette vidéo."); return; }
+    setPlayerLoading(true);
+    try {
+      const progressRef = doc(db, "users", user.uid, "playbackProgress", ratingKey);
+      const snapshot = await getDoc(progressRef);
+      const data = snapshot.exists() ? snapshot.data() : null;
+      const position = Number(data?.position || 0);
+      const duration = Number(data?.duration || 0);
+      const completed = data?.completed === true;
+      if (!completed && position >= 30 && duration > 0 && position < duration - 45) {
+        setPendingResume({ ratingKey, title, position, duration });
+      } else {
+        await startPlayback(ratingKey, title, 0);
+      }
+    } catch {
+      // En cas d’indisponibilité de l’historique, la lecture reste accessible depuis le début.
+      await startPlayback(ratingKey, title, 0);
+    } finally { setPlayerLoading(false); }
+  }
+
+  async function savePlaybackProgress(ratingKey: string, title: string, position: number, duration: number, completed = false) {
+    const user = auth.currentUser;
+    if (!user || !ratingKey || !Number.isFinite(position) || position < 0) return;
+    try {
+      await setDoc(doc(db, "users", user.uid, "playbackProgress", ratingKey), {
+        ratingKey, title, position: completed ? 0 : Math.floor(position), duration: Math.max(0, Math.floor(duration)),
+        completed, updatedAt: serverTimestamp(),
+      }, { merge: true });
+    } catch { /* la lecture continue même si la sauvegarde de progression échoue */ }
+  }
+
+  function closePlayback() {
+    const video = videoRef.current;
+    if (video && playingKey) void savePlaybackProgress(playingKey, playingTitle, video.currentTime, video.duration || videoDuration);
+    setPlayingKey(null); setPlayerError("");
   }
 
   const isMovies = kind === "movies";
@@ -658,7 +705,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                   {selected.rating !== null && <div style={{ height: 5, marginTop: 8, borderRadius: 99, overflow: "hidden", background: "#ffffff20" }}><div style={{ width: Math.max(0, Math.min(100, selected.rating * 10)) + "%", height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#f0a23c,#ffd76a)" }} /></div>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", marginTop: 22 }}>
-                  <button type="button" onClick={() => { if (selected.type === "show") { setPlayNotice(true); } else { void startPlayback(selected.ratingKey, selected.title); } }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "linear-gradient(135deg,#f2a0a8,#df6675)", color: "#241116", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> {selected.type === "show" ? "Choisir un épisode" : "Lire"}</button>
+                  <button type="button" onClick={() => { if (selected.type === "show") { setPlayNotice(true); } else { void requestPlayback(selected.ratingKey, selected.title); } }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "linear-gradient(135deg,#f2a0a8,#df6675)", color: "#241116", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> {selected.type === "show" ? "Choisir un épisode" : "Lire"}</button>
                   <button type="button" onClick={() => setSelected(null)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, padding: "0 20px", border: "1px solid #ffffff55", borderRadius: 7, background: "#ffffff17", color: "#fff", fontSize: 13, fontWeight: 700, backdropFilter: "blur(8px)" }}><Info size={17} /> Fermer les détails</button>
                 </div>
               </div>
@@ -694,7 +741,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                         </div>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}><button type="button" title={"Lire " + episode.title} onClick={() => { void startPlayback(episode.ratingKey, selected.title + " · " + episode.title); }} style={{ width: 34, height: 34, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: "50%", background: "#e50925", color: "#fff", cursor: "pointer" }}><Play size={15} fill="currentColor" /></button><strong style={{ fontSize: 13, color: "#fff" }}>{episode.index}. {episode.title}</strong></div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}><button type="button" title={"Lire " + episode.title} onClick={() => { void requestPlayback(episode.ratingKey, selected.title + " · " + episode.title); }} style={{ width: 34, height: 34, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: "50%", background: "#e50925", color: "#fff", cursor: "pointer" }}><Play size={15} fill="currentColor" /></button><strong style={{ fontSize: 13, color: "#fff" }}>{episode.index}. {episode.title}</strong></div>
                             <span style={{ color: "#9da8ba", fontSize: 10 }}>{formatDuration(episode.duration) || "Durée inconnue"}</span>
                           </div>
                           <p style={{ margin: "7px 0 0", color: "#b8c0ce", fontSize: 11, lineHeight: 1.6 }}>{episode.summary || "Aucun résumé disponible pour cet épisode."}</p>
@@ -797,20 +844,34 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>Cette fiche correspond à une série. Choisis un épisode dans la liste ci-dessus pour lancer la vidéo.</div>}
       {playerError && !playingKey && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e45b7055", borderRadius: 8, background: "#e5092510", color: "#ffb2bd", fontSize: 12 }}>{playerError}</div>}
+      {pendingResume && !playingKey && (
+        <div role="dialog" aria-modal="true" aria-labelledby="resume-playback-title" onClick={() => setPendingResume(null)} style={{ position: "fixed", inset: 0, zIndex: 12500, display: "grid", placeItems: "center", padding: 20, background: "rgba(0,0,0,.82)", backdropFilter: "blur(8px)" }}>
+          <section onClick={event => event.stopPropagation()} style={{ width: "min(440px,100%)", padding: "28px 24px", border: "1px solid #ffffff20", borderRadius: 18, background: "linear-gradient(145deg,#171e2b,#090d15)", color: "#fff", boxShadow: "0 25px 90px #000b" }}>
+            <div style={{ width: 48, height: 48, display: "grid", placeItems: "center", marginBottom: 17, borderRadius: 14, background: "#e5092524", color: "#ff647b" }}><Play size={24} fill="currentColor"/></div>
+            <h2 id="resume-playback-title" style={{ margin: "0 0 8px", fontSize: 21, fontWeight: 800 }}>Reprendre la lecture ?</h2>
+            <p style={{ margin: "0 0 7px", color: "#fff", fontSize: 14, fontWeight: 700 }}>{pendingResume.title}</p>
+            <p style={{ margin: "0 0 22px", color: "#aeb8c8", fontSize: 13 }}>Tu t’étais arrêté à {formatPlayerTime(pendingResume.position)} sur {formatPlayerTime(pendingResume.duration)}.</p>
+            <button type="button" onClick={() => { const item = pendingResume; setPendingResume(null); void startPlayback(item.ratingKey, item.title, item.position); }} style={{ width: "100%", minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 9, border: 0, borderRadius: 9, background: "linear-gradient(135deg,#f0445d,#c90025)", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer" }}><Play size={17} fill="currentColor"/> Continuer la lecture</button>
+            <button type="button" onClick={() => { const item = pendingResume; setPendingResume(null); void startPlayback(item.ratingKey, item.title, 0); }} style={{ width: "100%", minHeight: 46, marginTop: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 9, border: "1px solid #ffffff30", borderRadius: 9, background: "#ffffff0d", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}><RefreshCw size={16}/> Recommencer depuis le début</button>
+            <button type="button" onClick={() => setPendingResume(null)} style={{ width: "100%", marginTop: 12, padding: 8, border: 0, background: "transparent", color: "#9ca7b8", fontSize: 12, cursor: "pointer" }}>Annuler</button>
+          </section>
+        </div>
+      )}
       {playingKey && (
-        <div onClick={() => { setPlayingKey(null); setPlayerError(""); }} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.97)" }}>
+        <div onClick={closePlayback)} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.97)" }}>
           <section ref={playerContainerRef} onClick={event => event.stopPropagation()} style={{ position: "relative", width: isFullscreen ? "100vw" : "min(1280px,100%)", maxWidth: isFullscreen ? "100vw" : "100%", height: isFullscreen ? "100dvh" : "auto", maxHeight: isFullscreen ? "100dvh" : "none", background: "#05070b", border: isFullscreen ? 0 : "1px solid #ffffff20", borderRadius: isFullscreen ? 0 : 12, overflow: "hidden", boxShadow: isFullscreen ? "none" : "0 24px 90px #000", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 14px", color: "#fff", background: "linear-gradient(180deg,#10151f,#080b12)" }}>
               <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
-              <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Retourner au catalogue" title="Retour au catalogue" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff", cursor: "pointer" }}><X size={19}/></button>
+              <button type="button" onClick={closePlayback} aria-label="Retourner au catalogue" title="Retour au catalogue" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff", cursor: "pointer" }}><X size={19}/></button>
             </div>
             <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: "1 1 0%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
               <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
                 onPlay={() => { setIsPlaying(true); setPlayerLoading(false); }} onPlaying={() => setPlayerLoading(false)} onWaiting={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeking={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeked={() => setPlayerLoading(false)} onCanPlay={() => setPlayerLoading(false)} onPause={() => { setIsPlaying(false); setPlayerLoading(false); }}
-                onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
+                onTimeUpdate={event => { const video = event.currentTarget; const position = video.currentTime; setCurrentTime(position); if (playingKey && position > 5 && position - lastProgressSaveRef.current >= 10) { lastProgressSaveRef.current = position; void savePlaybackProgress(playingKey, playingTitle, position, video.duration || videoDuration); } }}
                 onDurationChange={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
                 onVolumeChange={event => { setVolume(event.currentTarget.volume); setIsMuted(event.currentTarget.muted); }}
-                onLoadedMetadata={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+                onLoadedMetadata={event => { const video = event.currentTarget; setVideoDuration(Number.isFinite(video.duration) ? video.duration : 0); if (pendingSeekRef.current > 0 && Number.isFinite(video.duration)) { const target = Math.min(pendingSeekRef.current, Math.max(0, video.duration - 2)); video.currentTime = target; setCurrentTime(target); pendingSeekRef.current = 0; } }}
+                onEnded={event => { void savePlaybackProgress(playingKey || "", playingTitle, 0, event.currentTarget.duration || videoDuration, true); setCurrentTime(0); }}
                 onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }}
                 style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxWidth: "100%", maxHeight: isFullscreen ? "100%" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", objectPosition: "center center", background: "#000", flex: isFullscreen ? "1 1 auto" : "0 1 auto", minWidth: 0, minHeight: 0 }} />
               {playerLoading && !playerError && <div role="status" aria-live="polite" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, color: "#fff", background: "#0009", fontSize: 13, pointerEvents: "none" }}>
