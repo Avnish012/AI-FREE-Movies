@@ -9,6 +9,26 @@ import VideoPlayer from "@/components/VideoPlayer";
 import PlexLibrary from "@/components/PlexLibrary";
 import { Play, Search, Bell, ChevronDown, Info, Plus, Check, Menu, SlidersHorizontal, ArrowLeft, X, Heart, Star, Clock, UserRound, Settings, History, MonitorPlay, Languages, ShieldCheck, CircleHelp, LogOut, Camera, Palette, Captions, Volume2, Database, PlayCircle } from "lucide-react";
 
+function LiveCountdown({ startAt }: { startAt: string }) {
+  const [remaining, setRemaining] = useState<number | null>(null);
+  useEffect(() => {
+    const target = new Date(startAt).getTime();
+    if (!startAt || !Number.isFinite(target)) { setRemaining(null); return; }
+    const update = () => setRemaining(Math.max(0, Math.floor((target - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [startAt]);
+  if (remaining === null) return <span className="expo-status">DATE À CONFIGURER</span>;
+  if (remaining === 0) return <span className="expo-status"><i className="expo-live-dot"/> EN DIRECT</span>;
+  const days = Math.floor(remaining / 86400);
+  const hours = Math.floor((remaining % 86400) / 3600);
+  const minutes = Math.floor((remaining % 3600) / 60);
+  const seconds = remaining % 60;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return <div className="expo-countdown" aria-live="off"><small>DÉBUT DANS</small><strong>{days > 0 ? `${days}j ` : ""}{pad(hours)}:{pad(minutes)}:{pad(seconds)}</strong></div>;
+}
+
 const films = [
   { title: "The Last Horizon", category: "Science-fiction", year: "2026", rating: 4.8, duration: "2 h 08", image: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=900&q=85", description: "Aux confins de l'espace, une mission inattendue va changer le destin de l'humanité." },
   { title: "Into the Wild", category: "Aventure", year: "2025", rating: 4.5, duration: "1 h 52", image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900&q=85", description: "Un voyage au cœur de paysages immenses et de découvertes inattendues." },
@@ -108,7 +128,7 @@ export default function Home() {
   const [currentDevice, setCurrentDevice] = useState("Appareil actuel");
   const [expoSport, setExpoSport] = useState("Football");
   const [expoView, setExpoView] = useState("direct");
-  const [liveSports, setLiveSports] = useState<Array<{id:string;title:string;sport:string;description:string;videoUrl:string;posterUrl:string;bannerUrl:string;status:string}>>([]);
+  const [liveSports, setLiveSports] = useState<Array<{id:string;title:string;sport:string;description:string;videoUrl:string;posterUrl:string;bannerUrl:string;status:string;startAt:string}>>([]);
   const [liveSportsLoading, setLiveSportsLoading] = useState(false);
   const [liveSportsError, setLiveSportsError] = useState("");
   useEffect(() => {
@@ -120,7 +140,7 @@ export default function Home() {
         const snapshot = await getDocs(query(collection(db, "live"), where("status", "==", "published")));
         if (!cancelled) setLiveSports(snapshot.docs.map(item => {
           const data = item.data();
-          return { id:item.id, title:String(data.title || "Événement sportif"), sport:String(data.sport || "Football"), description:String(data.description || ""), videoUrl:String(data.videoUrl || ""), posterUrl:String(data.posterUrl || ""), bannerUrl:String(data.bannerUrl || ""), status:String(data.status || "published") };
+          return { id:item.id, title:String(data.title || "Événement sportif"), sport:String(data.sport || "Football"), description:String(data.description || ""), videoUrl:String(data.videoUrl || ""), posterUrl:String(data.posterUrl || ""), bannerUrl:String(data.bannerUrl || ""), status:String(data.status || "published"), startAt:String(data.startAt || "") };
         }));
       } catch (error) {
         if (!cancelled) setLiveSportsError(error instanceof Error ? error.message : "Impossible de charger les directs.");
@@ -441,7 +461,7 @@ export default function Home() {
                   <div className="expo-empty"><div className="expo-empty-icon">▶</div><h2>Aucun direct configuré</h2><p>Ajoute un événement {expoSport} dans Administration → Directs sportifs. Utilise uniquement une source de diffusion que tu es autorisé à partager.</p><span className="expo-status">EN ATTENTE D’UNE SOURCE AUTORISÉE</span></div>
                 ) : <div className="expo-live-grid">{liveSports.filter(item => item.sport.toLowerCase() === expoSport.toLowerCase()).map(item => <article key={item.id} className="expo-live-card">
                   {item.bannerUrl || item.posterUrl ? <img src={item.bannerUrl || item.posterUrl} alt="" className="expo-live-art"/> : <div className="expo-live-art expo-live-art-empty">AI FREE MOVIES</div>}
-                  <div className="expo-live-card-body"><span className="expo-status"><i className="expo-live-dot"/> DIRECT · {item.sport.toUpperCase()}</span><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}
+                  <div className="expo-live-card-body"><span className="expo-status">{item.sport.toUpperCase()}</span><LiveCountdown startAt={item.startAt}/><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}
                   {item.videoUrl ? <a href={item.videoUrl} target="_blank" rel="noopener noreferrer" className="expo-watch-link">Ouvrir la diffusion <span>↗</span></a> : <span className="expo-status">LIEN DE DIFFUSION À AJOUTER</span>}</div>
                 </article>)}</div>}
               </div>
