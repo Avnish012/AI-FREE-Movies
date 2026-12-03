@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, sendPasswordResetEmail, signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import Link from "next/link";
 import VideoPlayer from "@/components/VideoPlayer";
 import PlexLibrary from "@/components/PlexLibrary";
@@ -94,6 +95,27 @@ export default function Home() {
   const [currentDevice, setCurrentDevice] = useState("Appareil actuel");
   const [expoSport, setExpoSport] = useState("Football");
   const [expoView, setExpoView] = useState("direct");
+  const [liveSports, setLiveSports] = useState<Array<{id:string;title:string;sport:string;description:string;videoUrl:string;posterUrl:string;bannerUrl:string;status:string}>>([]);
+  const [liveSportsLoading, setLiveSportsLoading] = useState(false);
+  const [liveSportsError, setLiveSportsError] = useState("");
+  useEffect(() => {
+    if (active !== "Expo" || expoView !== "direct" || !auth.currentUser) return;
+    let cancelled = false;
+    async function loadLiveSports() {
+      setLiveSportsLoading(true); setLiveSportsError("");
+      try {
+        const snapshot = await getDocs(query(collection(db, "live"), where("status", "==", "published")));
+        if (!cancelled) setLiveSports(snapshot.docs.map(item => {
+          const data = item.data();
+          return { id:item.id, title:String(data.title || "Événement sportif"), sport:String(data.sport || "Football"), description:String(data.description || ""), videoUrl:String(data.videoUrl || ""), posterUrl:String(data.posterUrl || ""), bannerUrl:String(data.bannerUrl || ""), status:String(data.status || "published") };
+        }));
+      } catch (error) {
+        if (!cancelled) setLiveSportsError(error instanceof Error ? error.message : "Impossible de charger les directs.");
+      } finally { if (!cancelled) setLiveSportsLoading(false); }
+    }
+    void loadLiveSports();
+    return () => { cancelled = true; };
+  }, [active, expoView, expoSport]);
   useEffect(() => {
     const ua = navigator.userAgent;
     const device = /Android/i.test(ua) ? "Téléphone ou tablette Android" : /iPhone|iPad/i.test(ua) ? "Appareil Apple" : /Windows/i.test(ua) ? "Ordinateur Windows" : /Macintosh/i.test(ua) ? "Ordinateur Mac" : "Navigateur web";
@@ -342,12 +364,15 @@ export default function Home() {
           </div>
           <div className="expo-content">
             {expoView === "direct" ? (
-              <div className="expo-empty">
-                <div className="expo-empty-icon">▶</div>
-                <span className="expo-kicker">SPORT · {expoSport.toUpperCase()}</span>
-                <h2>Aucun direct configuré</h2>
-                <p>Les événements {expoSport.toLowerCase()} autorisés apparaîtront ici lorsqu’une source de diffusion sera ajoutée à AI FREE Movies.</p>
-                <span className="expo-status">DIFFUSION EN DIRECT À CONFIGURER</span>
+              <div className="expo-live-list">
+                <div className="expo-page-top"><p className="expo-kicker">SPORT · {expoSport.toUpperCase()}</p><p className="films-intro">Événements et chaînes ajoutés depuis le panneau administrateur.</p></div>
+                {liveSportsLoading ? <div className="expo-empty"><div className="expo-empty-icon">…</div><h2>Chargement des directs</h2></div> : liveSportsError ? <div className="expo-empty"><h2>Impossible de charger les directs</h2><p>{liveSportsError}</p></div> : liveSports.filter(item => item.sport.toLowerCase() === expoSport.toLowerCase()).length === 0 ? (
+                  <div className="expo-empty"><div className="expo-empty-icon">▶</div><h2>Aucun direct configuré</h2><p>Ajoute un événement {expoSport} dans Administration → Directs sportifs. Utilise uniquement une source de diffusion que tu es autorisé à partager.</p><span className="expo-status">EN ATTENTE D’UNE SOURCE AUTORISÉE</span></div>
+                ) : <div className="expo-live-grid">{liveSports.filter(item => item.sport.toLowerCase() === expoSport.toLowerCase()).map(item => <article key={item.id} className="expo-live-card">
+                  {item.bannerUrl || item.posterUrl ? <img src={item.bannerUrl || item.posterUrl} alt="" className="expo-live-art"/> : <div className="expo-live-art expo-live-art-empty">AI FREE MOVIES</div>}
+                  <div className="expo-live-card-body"><span className="expo-status"><i className="expo-live-dot"/> DIRECT · {item.sport.toUpperCase()}</span><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}
+                  {item.videoUrl ? <a href={item.videoUrl} target="_blank" rel="noopener noreferrer" className="expo-watch-link">Ouvrir la diffusion <span>↗</span></a> : <span className="expo-status">LIEN DE DIFFUSION À AJOUTER</span>}</div>
+                </article>)}</div>}
               </div>
             ) : (
               <div>
