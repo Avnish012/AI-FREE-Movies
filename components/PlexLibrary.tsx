@@ -320,7 +320,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
               // Relire notre endpoint pour afficher le vrai message JSON renvoyé par l'API.
               if (!serverMessage.trim() && status >= 400) {
                 try {
-                  const diagnostic = await fetch(source, { cache: "no-store", credentials: "same-origin" });
+                  const diagnostic = await fetch(source, { headers: playbackToken ? { Authorization: "Bearer " + playbackToken } : {}, cache: "no-store", credentials: "same-origin" });
                   const raw = await diagnostic.text();
                   try {
                     const parsed = JSON.parse(raw);
