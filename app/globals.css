@@ -547,3 +547,92 @@
 .expo-watch-link{display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border-radius:7px;background:#e50925;color:#fff;text-decoration:none;font-size:12px;font-weight:800}
 .expo-watch-link:hover{background:#bd0820}
 @media(max-width:600px){.expo-live-grid{grid-template-columns:1fr}.expo-live-art{height:155px}}
+
+
+/* Ambiance de Noël discrète : cinéma Netflix + élégance + magie hivernale */
+.holiday-season{
+  --accent:#b91f35;
+  --holiday-gold:#d8b66b;
+  --holiday-green:#315b48;
+}
+.holiday-season body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(185,31,53,.075),transparent 34%),
+    radial-gradient(ellipse at 88% 3%,rgba(49,91,72,.09),transparent 30%),
+    var(--bg);
+}
+.holiday-season body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:80;
+  pointer-events:none;
+  opacity:.19;
+  background-image:
+    radial-gradient(2px 2px at 8% 18%,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 24% 72%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 43% 35%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 61% 82%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 78% 24%,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 92% 61%,#fff 98%,transparent);
+  background-size:310px 260px;
+  animation:holidaySnowDrift 34s linear infinite;
+}
+.holiday-season body::after{
+  content:"";
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:3px;
+  z-index:81;
+  pointer-events:none;
+  opacity:.48;
+  background:linear-gradient(90deg,transparent 0%,#b91f35 18%,#d8b66b 34%,#315b48 50%,#d8b66b 66%,#b91f35 82%,transparent 100%);
+  box-shadow:0 2px 14px #d8b66b30;
+}
+.holiday-season .navbar{
+  background:linear-gradient(180deg,rgba(8,10,16,.96),rgba(8,10,16,.68) 72%,transparent);
+}
+.holiday-season .plex-hero-banner{
+  box-shadow:inset 0 -1px rgba(216,182,107,.16);
+}
+.holiday-season .plex-hero-kicker,
+.holiday-season .eyebrow{
+  color:#dfc27e;
+}
+.holiday-season .eyebrow-line{
+  background:linear-gradient(90deg,#b91f35,#d8b66b);
+}
+.holiday-season .plex-hero-actions button:first-child,
+.holiday-season .primary-button{
+  background:linear-gradient(135deg,#c52a40,#8e172b);
+  color:#fff;
+  box-shadow:0 5px 20px rgba(185,31,53,.2);
+}
+.holiday-season .plex-hero-actions .plex-hero-more,
+.holiday-season .secondary-button{
+  border:1px solid rgba(216,182,107,.25);
+}
+.holiday-season .plex-horizontal-row>button:hover{
+  border-color:rgba(216,182,107,.65)!important;
+}
+.holiday-season .season-tab.active,
+.holiday-season .genre-chip.selected{
+  background:linear-gradient(135deg,#b91f35,#7e1829);
+  border-color:#d8b66b;
+}
+.holiday-season .movie-modal{
+  border-color:rgba(216,182,107,.22);
+}
+.holiday-season .movie-modal-brand b,
+.holiday-season .movie-rating .stars{
+  color:#d8b66b;
+}
+@keyframes holidaySnowDrift{
+  from{background-position:0 -260px}
+  to{background-position:0 520px}
+}
+@media(prefers-reduced-motion:reduce){
+  .holiday-season body::before{animation:none}
+}
