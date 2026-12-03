@@ -171,6 +171,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [playerError, setPlayerError] = useState("");
   const [playerLoading, setPlayerLoading] = useState(false);
   const [pendingResume, setPendingResume] = useState<{ ratingKey: string; title: string; position: number; duration: number } | null>(null);
+  const [progressError, setProgressError] = useState("");
   const pendingSeekRef = useRef(0);
   const lastProgressSaveRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -498,31 +499,48 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       const position = Number(data?.position || 0);
       const duration = Number(data?.duration || 0);
       const completed = data?.completed === true;
-      if (!completed && position >= 30 && duration > 0 && position < duration - 45) {
+      setProgressError("");
+      // La durée peut être momentanément inconnue avec un flux HLS : la position suffit pour proposer la reprise.
+      if (!completed && position >= 15 && (duration <= 0 || position < duration - 15)) {
         setPendingResume({ ratingKey, title, position, duration });
       } else {
         await startPlayback(ratingKey, title, 0);
       }
     } catch {
-      // En cas d’indisponibilité de l’historique, la lecture reste accessible depuis le début.
+      setProgressError("Impossible de lire ta progression. Vérifie que les dernières règles Firestore ont été publiées. La vidéo peut quand même être lancée depuis le début.");
       await startPlayback(ratingKey, title, 0);
     } finally { setPlayerLoading(false); }
   }
 
   async function savePlaybackProgress(ratingKey: string, title: string, position: number, duration: number, completed = false) {
     const user = auth.currentUser;
-    if (!user || !ratingKey || !Number.isFinite(position) || position < 0) return;
+    if (!user || !ratingKey || !Number.isFinite(position) || position < 0) return false;
     try {
-      await setDoc(doc(db, "users", user.uid, "playbackProgress", ratingKey), {
-        ratingKey, title, position: completed ? 0 : Math.floor(position), duration: Number.isFinite(duration) ? Math.max(0, Math.floor(duration)) : 0,
+      const progressRef = doc(db, "users", user.uid, "playbackProgress", ratingKey);
+      let safeDuration = Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : 0;
+      if (safeDuration <= 0) {
+        const previous = await getDoc(progressRef);
+        const previousDuration = Number(previous.data()?.duration || 0);
+        if (Number.isFinite(previousDuration) && previousDuration > 0) safeDuration = Math.floor(previousDuration);
+      }
+      await setDoc(progressRef, {
+        ratingKey, title, position: completed ? 0 : Math.floor(position), duration: safeDuration,
         completed, updatedAt: serverTimestamp(),
       }, { merge: true });
-    } catch { /* la lecture continue même si la sauvegarde de progression échoue */ }
+      setProgressError("");
+      return true;
+    } catch {
+      setProgressError("La progression n'a pas pu être enregistrée dans Firestore. Vérifie les règles Firestore publiées.");
+      return false;
+    }
   }
 
-  function closePlayback() {
+  async function closePlayback() {
     const video = videoRef.current;
-    if (video && playingKey) void savePlaybackProgress(playingKey, playingTitle, video.currentTime, video.duration || videoDuration);
+    if (video && playingKey) {
+      const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : videoDuration;
+      await savePlaybackProgress(playingKey, playingTitle, video.currentTime, duration);
+    }
     setPlayingKey(null); setPlayerError("");
   }
 
@@ -843,6 +861,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
               </div>
             )}
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>Cette fiche correspond à une série. Choisis un épisode dans la liste ci-dessus pour lancer la vidéo.</div>}
+      {progressError && <div role="status" style={{ margin: "0 clamp(20px,5vw,58px) 16px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>{progressError}</div>}
       {playerError && !playingKey && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e45b7055", borderRadius: 8, background: "#e5092510", color: "#ffb2bd", fontSize: 12 }}>{playerError}</div>}
       {pendingResume && !playingKey && (
         <div role="dialog" aria-modal="true" aria-labelledby="resume-playback-title" onClick={() => setPendingResume(null)} style={{ position: "fixed", inset: 0, zIndex: 12500, display: "grid", placeItems: "center", padding: 20, background: "rgba(0,0,0,.82)", backdropFilter: "blur(8px)" }}>
@@ -867,10 +886,30 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: "1 1 0%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
               <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
                 onPlay={() => { setIsPlaying(true); setPlayerLoading(false); }} onPlaying={() => setPlayerLoading(false)} onWaiting={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeking={event => { if (!event.currentTarget.paused) setPlayerLoading(true); }} onSeeked={() => setPlayerLoading(false)} onCanPlay={() => setPlayerLoading(false)} onPause={() => { setIsPlaying(false); setPlayerLoading(false); }}
-                onTimeUpdate={event => { const video = event.currentTarget; const position = video.currentTime; setCurrentTime(position); if (playingKey && position > 5 && position - lastProgressSaveRef.current >= 10) { lastProgressSaveRef.current = position; void savePlaybackProgress(playingKey, playingTitle, position, video.duration || videoDuration); } }}
-                onDurationChange={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+                onTimeUpdate={event => { const video = event.currentTarget; const position = video.currentTime; setCurrentTime(position); if (playingKey && position > 5 && position - lastProgressSaveRef.current >= 5) { lastProgressSaveRef.current = position; const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : videoDuration; void savePlaybackProgress(playingKey, playingTitle, position, duration); } }}
+                onDurationChange={event => {
+                  const video = event.currentTarget;
+                  const duration = Number.isFinite(video.duration) ? video.duration : 0;
+                  setVideoDuration(duration);
+                  if (pendingSeekRef.current > 0 && duration > 0) {
+                    const target = Math.min(pendingSeekRef.current, Math.max(0, duration - 2));
+                    video.currentTime = target;
+                    setCurrentTime(target);
+                    pendingSeekRef.current = 0;
+                  }
+                }}
                 onVolumeChange={event => { setVolume(event.currentTarget.volume); setIsMuted(event.currentTarget.muted); }}
-                onLoadedMetadata={event => { const video = event.currentTarget; setVideoDuration(Number.isFinite(video.duration) ? video.duration : 0); if (pendingSeekRef.current > 0 && Number.isFinite(video.duration)) { const target = Math.min(pendingSeekRef.current, Math.max(0, video.duration - 2)); video.currentTime = target; setCurrentTime(target); pendingSeekRef.current = 0; } }}
+                onLoadedMetadata={event => {
+                  const video = event.currentTarget;
+                  const duration = Number.isFinite(video.duration) ? video.duration : 0;
+                  setVideoDuration(duration);
+                  if (pendingSeekRef.current > 0 && duration > 0) {
+                    const target = Math.min(pendingSeekRef.current, Math.max(0, duration - 2));
+                    video.currentTime = target;
+                    setCurrentTime(target);
+                    pendingSeekRef.current = 0;
+                  }
+                }}
                 onEnded={event => { void savePlaybackProgress(playingKey || "", playingTitle, 0, event.currentTarget.duration || videoDuration, true); setCurrentTime(0); }}
                 onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }}
                 style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxWidth: "100%", maxHeight: isFullscreen ? "100%" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", objectPosition: "center center", background: "#000", flex: isFullscreen ? "1 1 auto" : "0 1 auto", minWidth: 0, minHeight: 0 }} />
