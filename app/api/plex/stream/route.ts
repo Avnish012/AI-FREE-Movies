@@ -122,6 +122,33 @@ export async function GET(request: NextRequest) {
   try {
     const idToken = await getAdminToken(request);
     const { serverUrl, token } = await getPlexConnection(idToken);
+    const tracksKey = request.nextUrl.searchParams.get("tracks");
+    if (tracksKey) {
+      if (!/^\\d+$/.test(tracksKey)) return NextResponse.json({ error: "Identifiant vidéo invalide." }, { status: 400 });
+      const metadataUrl = new URL("/library/metadata/" + encodeURIComponent(tracksKey), serverUrl);
+      const metadataResponse = await fetch(metadataUrl, {
+        headers: { "X-Plex-Token": token, Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!metadataResponse.ok) throw new Error("Impossible de lire les pistes audio et sous-titres depuis Plex.");
+      const metadata = await metadataResponse.json();
+      const rawItems = metadata.MediaContainer?.Metadata || [];
+      const items = Array.isArray(rawItems) ? rawItems : [rawItems];
+      const mediaList = items[0]?.Media || [];
+      const media = Array.isArray(mediaList) ? mediaList[0] : mediaList;
+      const rawParts = media?.Part || [];
+      const parts = Array.isArray(rawParts) ? rawParts : [rawParts];
+      const rawStreams = parts[0]?.Stream || [];
+      const streams = Array.isArray(rawStreams) ? rawStreams : [rawStreams];
+      const normalize = (stream: any) => ({
+        id: String(stream.id || ""),
+        label: [stream.language || stream.languageCode || (stream.streamType === 2 ? "Audio" : "Sous-titres"), stream.title, stream.codec ? String(stream.codec).toUpperCase() : ""].filter(Boolean).join(" · "),
+      });
+      const audio = streams.filter((stream: any) => Number(stream.streamType) === 2 && stream.id).map(normalize);
+      const subtitles = streams.filter((stream: any) => Number(stream.streamType) === 3 && stream.id).map(normalize);
+      return NextResponse.json({ audio, subtitles });
+    }
     const resource = request.nextUrl.searchParams.get("resource");
     if (resource) {
       const url = checkedUrl(serverUrl, resource);
@@ -140,6 +167,16 @@ export async function GET(request: NextRequest) {
     transcodeUrl.searchParams.set("directPlay", "0");
     transcodeUrl.searchParams.set("directStream", "1");
     transcodeUrl.searchParams.set("subtitleSize", "100");
+    const audioStreamID = request.nextUrl.searchParams.get("audioStreamID") || "";
+    const subtitleStreamID = request.nextUrl.searchParams.get("subtitleStreamID") || "";
+    if (audioStreamID) {
+      if (!/^\\d+$/.test(audioStreamID)) throw new Error("Piste audio invalide.");
+      transcodeUrl.searchParams.set("audioStreamID", audioStreamID);
+    }
+    if (subtitleStreamID) {
+      if (!/^\\d+$/.test(subtitleStreamID)) throw new Error("Piste de sous-titres invalide.");
+      transcodeUrl.searchParams.set("subtitleStreamID", subtitleStreamID);
+    }
     transcodeUrl.searchParams.set("X-Plex-Product", "AI FREE MOVIES");
     transcodeUrl.searchParams.set("X-Plex-Client-Identifier", PLEX_CLIENT_ID);
     transcodeUrl.searchParams.set("X-Plex-Platform", "Web");
