@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
     const { serverUrl, token } = await getPlexConnection(idToken);
     const tracksKey = request.nextUrl.searchParams.get("tracks");
     if (tracksKey) {
-      if (!/^\\d+$/.test(tracksKey)) return NextResponse.json({ error: "Identifiant vidéo invalide." }, { status: 400 });
+      if (!/^\d+$/.test(tracksKey)) return NextResponse.json({ error: "Identifiant vidéo invalide." }, { status: 400 });
       const metadataUrl = new URL("/library/metadata/" + encodeURIComponent(tracksKey), serverUrl);
       const metadataResponse = await fetch(metadataUrl, {
         headers: { "X-Plex-Token": token, Accept: "application/json" },
@@ -170,11 +170,11 @@ export async function GET(request: NextRequest) {
     const audioStreamID = request.nextUrl.searchParams.get("audioStreamID") || "";
     const subtitleStreamID = request.nextUrl.searchParams.get("subtitleStreamID") || "";
     if (audioStreamID) {
-      if (!/^\\d+$/.test(audioStreamID)) throw new Error("Piste audio invalide.");
+      if (!/^\d+$/.test(audioStreamID)) throw new Error("Piste audio invalide.");
       transcodeUrl.searchParams.set("audioStreamID", audioStreamID);
     }
     if (subtitleStreamID) {
-      if (!/^\\d+$/.test(subtitleStreamID)) throw new Error("Piste de sous-titres invalide.");
+      if (!/^\d+$/.test(subtitleStreamID)) throw new Error("Piste de sous-titres invalide.");
       transcodeUrl.searchParams.set("subtitleStreamID", subtitleStreamID);
     }
     transcodeUrl.searchParams.set("X-Plex-Product", "AI FREE MOVIES");
