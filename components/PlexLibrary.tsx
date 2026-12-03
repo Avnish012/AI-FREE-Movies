@@ -858,7 +858,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
         </div>
       )}
       {playingKey && (
-        <div onClick={closePlayback)} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.97)" }}>
+        <div onClick={closePlayback} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.97)" }}>
           <section ref={playerContainerRef} onClick={event => event.stopPropagation()} style={{ position: "relative", width: isFullscreen ? "100vw" : "min(1280px,100%)", maxWidth: isFullscreen ? "100vw" : "100%", height: isFullscreen ? "100dvh" : "auto", maxHeight: isFullscreen ? "100dvh" : "none", background: "#05070b", border: isFullscreen ? 0 : "1px solid #ffffff20", borderRadius: isFullscreen ? 0 : 12, overflow: "hidden", boxShadow: isFullscreen ? "none" : "0 24px 90px #000", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 14px", color: "#fff", background: "linear-gradient(180deg,#10151f,#080b12)" }}>
               <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
