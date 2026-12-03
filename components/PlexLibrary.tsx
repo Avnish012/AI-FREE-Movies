@@ -549,14 +549,19 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const isFavorites = kind === "favorites";
   const normalizedSearch = search.trim().toLocaleLowerCase("fr");
   const favoriteItems = isFavorites ? items.filter(item => favoriteIds.includes(item.ratingKey)) : items;
+  // Chaque onglet utilise uniquement les informations propres au contenu.
+  // Le nom générique de la bibliothèque Plex ("Sports", par exemple) est volontairement
+  // exclu : il ne doit jamais faire apparaître un replay dans les trois catégories.
   const sportTerms: Record<string, RegExp> = {
-    "Football": /football|soccer|fifa|uefa|premier league|champions league|world cup|ligue 1/i,
-    "Formule 1": /formula 1|formula one|f1|grand prix|motorsport|racing|course automobile/i,
-    "MMA": /mma|ufc|bellator|one championship|mixed martial|combat|boxing|boxe/i,
+    "Football": /\\bfootball\\b|\\bsoccer\\b|\\bfifa\\b|\\buefa\\b|\\bpremier league\\b|\\bchampions league\\b|\\beuropa league\\b|\\bworld cup\\b|\\bworld cup qualifiers\\b|\\bligue 1\\b|\\bla liga\\b|\\bserie a\\b|\\bbundesliga\\b|\\bmatch de football\\b|\\bmatch foot\\b/i,
+    "Formule 1": /\\bformula\\s*1\\b|\\bformula one\\b|\\bf1\\b|\\bgrand prix\\b|\\bgrandprix\\b|\\bqualifying\\b|\\bpractice session\\b|\\bessais libres\\b|\\bcourse automobile\\b|\\bformule 1\\b/i,
+    "MMA": /\\bmma\\b|\\bufc\\b|\\bbellator\\b|\\bpfl\\b|\\bone championship\\b|\\bmixed martial arts\\b|\\barts martiaux mixtes\\b|\\bcombat mma\\b/i,
   };
   const sportItems = isSports && sport ? favoriteItems.filter(item => {
-    const haystack = [item.title, item.originalTitle, item.summary, item.library, ...(item.genres || [])].filter(Boolean).join(" ");
-    return (sportTerms[sport] || new RegExp(sport, "i")).test(haystack);
+    const haystack = [item.title, item.originalTitle, item.summary, ...(item.genres || [])]
+      .filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+    const rule = sportTerms[sport];
+    return rule ? rule.test(haystack) : false;
   }) : favoriteItems;
   const visibleItems = sportItems.filter(item => !normalizedSearch || [item.title, item.originalTitle, item.year, item.summary, ...(item.genres || [])].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(normalizedSearch));
 
