@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Film, Tv, Radio, PlayCircle, Image as ImageIcon, Plus, Trash2, Pencil, ShieldCheck, LogOut, RefreshCw, Save, X, LoaderCircle, Search, LayoutDashboard, Database, Activity, CircleAlert } from "lucide-react";
 
 type Section = "films" | "series" | "anime" | "live" | "plex" | "banners";
-type ContentRecord = { id: string; title?: string; category?: string; description?: string; videoUrl?: string; posterUrl?: string; bannerUrl?: string; status?: string; sport?: string; seasonCount?: string; audioTracks?: string; subtitles?: string; [key: string]: unknown };
+type ContentRecord = { id: string; title?: string; category?: string; description?: string; videoUrl?: string; posterUrl?: string; bannerUrl?: string; status?: string; sport?: string; seasonCount?: string; audioTracks?: string; subtitles?: string; startAt?: string; [key: string]: unknown };
 const sections: { id: Section; label: string; collection: string; icon: typeof Film }[] = [
   { id: "films", label: "Films", collection: "movies", icon: Film },
   { id: "series", label: "Séries", collection: "series", icon: Tv },
@@ -18,7 +18,7 @@ const sections: { id: Section; label: string; collection: string; icon: typeof F
   { id: "plex", label: "Rediffusions Plex", collection: "plexReplays", icon: PlayCircle },
   { id: "banners", label: "Bannières", collection: "banners", icon: ImageIcon },
 ];
-const emptyForm = { title: "", category: "", description: "", videoUrl: "", posterUrl: "", bannerUrl: "", status: "published", sport: "Football", seasonCount: "", audioTracks: "", subtitles: "" };
+const emptyForm = { title: "", category: "", description: "", videoUrl: "", posterUrl: "", bannerUrl: "", status: "published", sport: "Football", seasonCount: "", audioTracks: "", subtitles: "", startAt: "" };
 
 export default function AdminPage() {
   const router = useRouter();
@@ -72,7 +72,7 @@ export default function AdminPage() {
   function startNew() { setEditingId(null); setForm(emptyForm); setShowForm(true); setNotice(""); setError(""); }
   function startEdit(record: ContentRecord) {
     setEditingId(record.id);
-    setForm({ ...emptyForm, title: record.title || "", category: record.category || "", description: record.description || "", videoUrl: record.videoUrl || "", posterUrl: record.posterUrl || "", bannerUrl: record.bannerUrl || "", status: record.status || "published", sport: record.sport || "Football", seasonCount: record.seasonCount || "", audioTracks: record.audioTracks || "", subtitles: record.subtitles || "" });
+    setForm({ ...emptyForm, title: record.title || "", category: record.category || "", description: record.description || "", videoUrl: record.videoUrl || "", posterUrl: record.posterUrl || "", bannerUrl: record.bannerUrl || "", status: record.status || "published", sport: record.sport || "Football", seasonCount: record.seasonCount || "", audioTracks: record.audioTracks || "", subtitles: record.subtitles || "", startAt: record.startAt || "" });
     setShowForm(true); setNotice(""); setError("");
   }
 
@@ -172,6 +172,7 @@ export default function AdminPage() {
           </div>
           <label style={styles.field}>Description<textarea style={{ ...styles.input, minHeight: 88, resize: "vertical" }} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Résumé et informations..."/></label>
           <label style={styles.field}>Lien vidéo / flux / Plex<input style={styles.input} value={form.videoUrl} onChange={e => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://..."/></label>
+          {section === "live" && <label style={styles.field}>Date et heure de début (heure locale)<input style={styles.input} type="datetime-local" value={form.startAt} onChange={e => setForm({ ...form, startAt: e.target.value })}/><small style={{color:"#8793a5",fontWeight:400}}>Le compte à rebours sera affiché sur les cartes du direct et dans Expo.</small></label>}
           {(section === "series" || section === "anime") && <label style={styles.field}>Nombre de saisons<input style={styles.input} value={form.seasonCount} onChange={e => setForm({ ...form, seasonCount: e.target.value })} placeholder="Ex. 2"/></label>}
           <div style={styles.twoCols}>
             <label style={styles.field}>URL de l’affiche<input style={styles.input} value={form.posterUrl} onChange={e => setForm({ ...form, posterUrl: e.target.value })} placeholder="https://..."/></label>
