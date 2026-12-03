@@ -164,6 +164,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [subtitleTracks, setSubtitleTracks] = useState<Array<{ id: string; label: string }>>([]);
   const [selectedAudioTrack, setSelectedAudioTrack] = useState("auto");
   const [selectedSubtitleTrack, setSelectedSubtitleTrack] = useState("auto");
+  const [selectedVideoQuality, setSelectedVideoQuality] = useState("auto");
   const [tracksLoading, setTracksLoading] = useState(false);
   const [playingTitle, setPlayingTitle] = useState("");
   const [playerError, setPlayerError] = useState("");
@@ -312,6 +313,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
     const sourceParams = new URLSearchParams({ ratingKey: playingKey });
     if (selectedAudioTrack !== "auto") sourceParams.set("audioStreamID", selectedAudioTrack);
     if (selectedSubtitleTrack !== "auto") sourceParams.set("subtitleStreamID", selectedSubtitleTrack);
+    if (selectedVideoQuality !== "auto") sourceParams.set("quality", selectedVideoQuality);
     const source = "/api/plex/stream?" + sourceParams.toString();
     void (async () => {
       try {
@@ -415,7 +417,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       video.removeAttribute("src");
       video.load();
     };
-  }, [playingKey, playbackToken, selectedAudioTrack, selectedSubtitleTrack]);
+  }, [playingKey, playbackToken, selectedAudioTrack, selectedSubtitleTrack, selectedVideoQuality]);
 
   function toggleVideoPlayback() {
     const video = videoRef.current;
@@ -828,6 +830,16 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                   <span style={{ color: "#c4cad5", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>{formatPlayerTime(currentTime)} / {formatPlayerTime(videoDuration)}</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
+                  <label title="Qualité vidéo" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#c4cad5", fontSize: 11 }}>
+                    <span aria-hidden="true" style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".3px" }}>HD</span>
+                    <select aria-label="Qualité vidéo" title="Qualité vidéo" value={selectedVideoQuality} onChange={event => setSelectedVideoQuality(event.target.value)} style={{ maxWidth: 112, padding: "6px 5px", border: "1px solid #ffffff30", borderRadius: 6, background: "#151c28", color: "#fff", fontSize: 11 }}>
+                      <option value="auto">Auto</option>
+                      <option value="2160p">4K · 2160p</option>
+                      <option value="1080p">1080p · Full HD</option>
+                      <option value="720p">720p · HD</option>
+                      <option value="480p">480p · Économie</option>
+                    </select>
+                  </label>
                   <label title="Langue audio" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#c4cad5", fontSize: 11 }}>
                     <Languages size={17}/>
                     <select aria-label="Langue audio" value={selectedAudioTrack} onChange={event => setSelectedAudioTrack(event.target.value)} disabled={tracksLoading || audioTracks.length === 0} style={{ maxWidth: 118, padding: "6px 5px", border: "1px solid #ffffff30", borderRadius: 6, background: "#151c28", color: "#fff", fontSize: 11 }}>
