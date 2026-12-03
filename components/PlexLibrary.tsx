@@ -57,7 +57,7 @@ async function getArtwork(path: string, token: string): Promise<string | null> {
 }
 
 import { auth } from "@/lib/firebase";
-import { Film, Tv, RefreshCw, X, Play, Info, ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { Film, Tv, RefreshCw, X, Play, Pause, Info, ChevronLeft, ChevronRight, Heart, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward } from "lucide-react";
 
 type PlexItem = {
   ratingKey: string;
@@ -163,6 +163,13 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [playerError, setPlayerError] = useState("");
   const [playerLoading, setPlayerLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playerContainerRef = useRef<HTMLElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [videoDuration, setVideoDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem("ai-free-movies-favorites") || "[]"); if (Array.isArray(saved)) setFavoriteIds(saved.filter((id): id is string => typeof id === "string")); } catch { setFavoriteIds([]); }
@@ -310,6 +317,41 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       video.load();
     };
   }, [playingKey]);
+
+  function toggleVideoPlayback() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => setPlayerError("Appuie à nouveau sur Lecture pour démarrer."));
+    else video.pause();
+  }
+  function seekVideo(value: number) {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration)) return;
+    video.currentTime = Math.max(0, Math.min(video.duration, value));
+    setCurrentTime(video.currentTime);
+  }
+  function changeVolume(value: number) {
+    const video = videoRef.current;
+    const next = Math.max(0, Math.min(1, value));
+    setVolume(next);
+    setIsMuted(next === 0);
+    if (video) { video.volume = next; video.muted = next === 0; }
+  }
+  async function togglePlayerFullscreen() {
+    const target = playerContainerRef.current;
+    if (!target) return;
+    try {
+      if (!document.fullscreenElement) await target.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch { setPlayerError("Le plein écran n'est pas disponible dans ce navigateur."); }
+  }
+  function formatPlayerTime(value: number) {
+    if (!Number.isFinite(value) || value < 0) return "0:00";
+    const total = Math.floor(value);
+    return Math.floor(total / 3600) > 0
+      ? Math.floor(total / 3600) + ":" + String(Math.floor((total % 3600) / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0")
+      : Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+  }
 
   async function startPlayback(ratingKey: string, title: string) {
     setPlayerError("");
@@ -653,14 +695,40 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>Cette fiche correspond à une série. Choisis un épisode dans la liste ci-dessus pour lancer la vidéo.</div>}
       {playerError && !playingKey && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e45b7055", borderRadius: 8, background: "#e5092510", color: "#ffb2bd", fontSize: 12 }}>{playerError}</div>}
       {playingKey && (
-        <div onClick={() => { setPlayingKey(null); setPlayerError(""); }} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.96)" }}>
-          <section onClick={event => event.stopPropagation()} style={{ position: "relative", width: "min(1200px,100%)", background: "#080b12", border: "1px solid #ffffff25", borderRadius: 12, overflow: "hidden", boxShadow: "0 24px 90px #000" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px", color: "#fff" }}>
+        <div onClick={() => { setPlayingKey(null); setPlayerError(""); }} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.97)" }}>
+          <section ref={playerContainerRef} onClick={event => event.stopPropagation()} style={{ position: "relative", width: "min(1280px,100%)", background: "#05070b", border: "1px solid #ffffff20", borderRadius: isFullscreen ? 0 : 12, overflow: "hidden", boxShadow: "0 24px 90px #000", display: "flex", flexDirection: "column", height: isFullscreen ? "100dvh" : "auto" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 14px", color: "#fff", background: "linear-gradient(180deg,#10151f,#080b12)" }}>
               <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
-              <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Fermer le lecteur" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff" }}><X size={19}/></button>
+              <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Retourner au catalogue" title="Retour au catalogue" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff", cursor: "pointer" }}><X size={19}/></button>
             </div>
-            <video ref={videoRef} key={playingKey} controls autoPlay playsInline preload="metadata" onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }} style={{ display: "block", width: "100%", maxHeight: "78dvh", background: "#000" }} />
-            {playerLoading && <p style={{ margin: 0, padding: "12px 16px", color: "#d9dfea", fontSize: 12 }}>Connexion sécurisée à Plex…</p>}{playerError && <p style={{ margin: 0, padding: "12px 16px", color: "#ffb2bd", fontSize: 12 }}>{playerError}</p>}
+            <div style={{ position: "relative", background: "#000", flex: isFullscreen ? 1 : "0 1 auto", minHeight: 0 }}>
+              <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
+                onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)}
+                onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
+                onDurationChange={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+                onVolumeChange={event => { setVolume(event.currentTarget.volume); setIsMuted(event.currentTarget.muted); }}
+                onLoadedMetadata={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+                onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }}
+                style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxHeight: isFullscreen ? "none" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", background: "#000" }} />
+              {playerLoading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#fff", background: "#0008", fontSize: 13 }}>Connexion sécurisée à Plex…</div>}
+              {playerError && <div style={{ position: "absolute", left: 12, right: 12, top: 12, padding: 12, borderRadius: 8, color: "#ffb2bd", background: "#300b13ed", fontSize: 12 }}>{playerError}</div>}
+            </div>
+            <div style={{ padding: "9px 14px 12px", background: "linear-gradient(180deg,#111722,#080b12)", color: "#fff" }}>
+              <input aria-label="Position dans la vidéo" type="range" min={0} max={videoDuration || 0} step={1} value={Math.min(currentTime, videoDuration || 0)} onChange={event => seekVideo(Number(event.target.value))} disabled={!videoDuration} style={{ display: "block", width: "100%", accentColor: "#e50925", cursor: videoDuration ? "pointer" : "default", margin: "0 0 8px" }} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                  <button type="button" onClick={toggleVideoPlayback} aria-label={isPlaying ? "Mettre en pause" : "Lire"} title={isPlaying ? "Pause" : "Lecture"} style={{ width: 40, height: 40, display: "grid", placeItems: "center", border: 0, borderRadius: "50%", background: "#e50925", color: "#fff", cursor: "pointer" }}>{isPlaying ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}</button>
+                  <button type="button" onClick={() => seekVideo(currentTime - 10)} aria-label="Reculer de 10 secondes" title="−10 secondes" style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}><SkipBack size={19}/></button>
+                  <button type="button" onClick={() => seekVideo(currentTime + 10)} aria-label="Avancer de 10 secondes" title="+10 secondes" style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}><SkipForward size={19}/></button>
+                  <span style={{ color: "#c4cad5", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>{formatPlayerTime(currentTime)} / {formatPlayerTime(videoDuration)}</span>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                  <button type="button" onClick={() => { const next = !isMuted; setIsMuted(next); if (videoRef.current) videoRef.current.muted = next; }} aria-label={isMuted ? "Activer le son" : "Couper le son"} title={isMuted ? "Activer le son" : "Couper le son"} style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isMuted || volume === 0 ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>
+                  <input aria-label="Volume" type="range" min={0} max={1} step={0.05} value={isMuted ? 0 : volume} onChange={event => changeVolume(Number(event.target.value))} style={{ width: 86, accentColor: "#e50925", cursor: "pointer" }}/>
+                  <button type="button" onClick={() => { void togglePlayerFullscreen(); setIsFullscreen(value => !value); }} aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"} title={isFullscreen ? "Quitter le plein écran" : "Plein écran"} style={{ width: 36, height: 36, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isFullscreen ? <Minimize size={19}/> : <Maximize size={19}/>}</button>
+                </div>
+              </div>
+            </div>
           </section>
         </div>
       )}
