@@ -636,3 +636,90 @@
 @media(prefers-reduced-motion:reduce){
   .holiday-season body::before{animation:none}
 }
+
+
+/* Décorations de Noël plus visibles sur l'accueil */
+.holiday-season .navbar{position:relative}
+.holiday-season .navbar::after{
+  content:"";
+  position:absolute;
+  left:0;right:0;bottom:-5px;height:13px;
+  pointer-events:none;opacity:.9;
+  background:
+    radial-gradient(circle at 4% 8px,#e94b5d 0 3px,transparent 4px),
+    radial-gradient(circle at 13% 5px,#e8c56f 0 3px,transparent 4px),
+    radial-gradient(circle at 22% 9px,#4c9a70 0 3px,transparent 4px),
+    radial-gradient(circle at 31% 5px,#e94b5d 0 3px,transparent 4px),
+    radial-gradient(circle at 40% 9px,#e8c56f 0 3px,transparent 4px),
+    radial-gradient(circle at 49% 5px,#4c9a70 0 3px,transparent 4px),
+    radial-gradient(circle at 58% 9px,#e94b5d 0 3px,transparent 4px),
+    radial-gradient(circle at 67% 5px,#e8c56f 0 3px,transparent 4px),
+    radial-gradient(circle at 76% 9px,#4c9a70 0 3px,transparent 4px),
+    radial-gradient(circle at 85% 5px,#e94b5d 0 3px,transparent 4px),
+    radial-gradient(circle at 94% 9px,#e8c56f 0 3px,transparent 4px);
+  filter:drop-shadow(0 0 4px #e8c56f88);
+  animation:holidayLights 2.8s ease-in-out infinite alternate;
+}
+.holiday-season .plex-hero-banner::before{
+  content:"";
+  position:absolute;z-index:3;top:0;left:0;right:0;height:46px;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% -75%,transparent 62%,rgba(35,86,59,.95) 63% 65%,transparent 66%),
+    radial-gradient(circle at 5% 24px,#e8c56f 0 3px,transparent 4px),
+    radial-gradient(circle at 15% 17px,#e94b5d 0 4px,transparent 5px),
+    radial-gradient(circle at 25% 27px,#4c9a70 0 4px,transparent 5px),
+    radial-gradient(circle at 35% 18px,#e8c56f 0 3px,transparent 4px),
+    radial-gradient(circle at 45% 27px,#e94b5d 0 4px,transparent 5px),
+    radial-gradient(circle at 55% 18px,#4c9a70 0 4px,transparent 5px),
+    radial-gradient(circle at 65% 27px,#e8c56f 0 3px,transparent 4px),
+    radial-gradient(circle at 75% 18px,#e94b5d 0 4px,transparent 5px),
+    radial-gradient(circle at 85% 27px,#4c9a70 0 4px,transparent 5px),
+    radial-gradient(circle at 95% 18px,#e8c56f 0 3px,transparent 4px);
+  filter:drop-shadow(0 2px 5px #0009);
+}
+.holiday-season .plex-hero-banner::after{
+  content:"🎄  ÉDITION SPÉCIALE DE NOËL  ✨";
+  position:absolute;z-index:3;top:57px;right:clamp(16px,5vw,70px);
+  padding:10px 15px;border:1px solid #e8c56f88;border-radius:999px;
+  background:rgba(10,22,17,.78);backdrop-filter:blur(9px);
+  color:#f1d58c;font-size:10px;font-weight:900;letter-spacing:1.35px;
+  box-shadow:0 5px 22px #0006;
+  pointer-events:none;
+}
+.holiday-season .home-content .section-heading h2::after{
+  content:"  ✨";font-size:.75em;color:#e8c56f;
+}
+.holiday-season .home-content>.expo-home-row{
+  border-color:#c69a4b55;
+  background:linear-gradient(110deg,rgba(117,23,39,.12),rgba(31,83,56,.12),transparent);
+  border-radius:12px;padding:20px 16px;
+}
+.holiday-season .plex-horizontal-row>button{
+  border-color:rgba(216,182,107,.16)!important;
+}
+.holiday-season .plex-horizontal-row>button:hover{
+  box-shadow:0 8px 28px rgba(185,31,53,.2),0 0 0 1px rgba(216,182,107,.2);
+}
+.holiday-season body::before{
+  opacity:.34;
+  background-image:
+    radial-gradient(3px 3px at 8% 18%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 24% 72%,#fff 98%,transparent),
+    radial-gradient(3px 3px at 43% 35%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 61% 82%,#fff 98%,transparent),
+    radial-gradient(3px 3px at 78% 24%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 92% 61%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 33% 12%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 70% 52%,#fff 98%,transparent);
+  background-size:260px 220px;
+}
+@keyframes holidayLights{from{opacity:.55;filter:drop-shadow(0 0 2px #e8c56f55)}to{opacity:1;filter:drop-shadow(0 0 7px #e8c56fbb)}}
+@media(max-width:760px){
+  .holiday-season .plex-hero-banner::after{top:55px;right:12px;font-size:8px;padding:8px 10px;letter-spacing:.8px}
+  .holiday-season .plex-hero-banner::before{height:35px}
+  .holiday-season .navbar::after{bottom:-4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .holiday-season .navbar::after{animation:none}
+}
