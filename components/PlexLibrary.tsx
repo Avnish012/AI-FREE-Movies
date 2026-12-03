@@ -159,6 +159,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [playNotice, setPlayNotice] = useState(false);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
+  const [playbackToken, setPlaybackToken] = useState("");
   const [playingTitle, setPlayingTitle] = useState("");
   const [playerError, setPlayerError] = useState("");
   const [playerLoading, setPlayerLoading] = useState(false);
@@ -276,7 +277,16 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
         if (disposed) return;
         const Hls = HlsModule.default;
         if (Hls.isSupported()) {
-          hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 30 });
+          hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: false,
+            backBufferLength: 30,
+            // HLS.js doit transmettre la session Firebase sur le manifeste
+            // et sur chaque segment/playlist demandé à notre API.
+            xhrSetup: (xhr) => {
+              if (playbackToken) xhr.setRequestHeader("Authorization", "Bearer " + playbackToken);
+            },
+          });
           hls.attachMedia(video);
           hls.on(Hls.Events.MEDIA_ATTACHED, () => {
             if (!disposed) hls?.loadSource(source);
@@ -361,7 +371,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       video.removeAttribute("src");
       video.load();
     };
-  }, [playingKey]);
+  }, [playingKey, playbackToken]);
 
   function toggleVideoPlayback() {
     const video = videoRef.current;
@@ -412,6 +422,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Autorisation de lecture refusée.");
+      setPlaybackToken(idToken);
       setPlayingTitle(title);
       setPlayingKey(ratingKey);
     } catch (error) {
