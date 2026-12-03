@@ -8,7 +8,8 @@ const FIREBASE_API_KEY = "AIzaSyAmGWWYvP4-uq5Ia5llJ-j2q0vqQB-Ieqw";
 
 async function getAdminToken(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
-  const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieToken = request.cookies.get("plex_playback")?.value || "";
+  const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : cookieToken;
   if (!idToken) throw new Error("Connecte-toi avec le compte administrateur.");
   const identityResponse = await fetch(
     `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`,
@@ -54,6 +55,26 @@ function safePlexUrl(serverUrl: string, path: string) {
   const url = new URL(path, serverUrl);
   if (url.origin !== new URL(serverUrl).origin) throw new Error("Adresse vidéo Plex invalide.");
   return url;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const idToken = await getAdminToken(request);
+    const response = NextResponse.json({ ready: true });
+    response.cookies.set("plex_playback", idToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/api/plex/stream",
+      maxAge: 300,
+    });
+    return response;
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Autorisation Plex impossible." },
+      { status: 401 }
+    );
+  }
 }
 
 export async function GET(request: NextRequest) {
