@@ -29,7 +29,10 @@ Site : https://ai-free-movies.onrender.com/
 - Lecture déclenchée depuis une fiche de film ou depuis un épisode.
 - Filtrage des contenus sportifs de la bibliothèque Plex pour les rediffusions Football, Formule 1 et MMA.
 
-### Lecteur vidéo Plex\n- Reprise de lecture : si une progression existe, le lecteur propose de continuer à la position sauvegardée ou de recommencer depuis le début.\n- Enregistrement périodique de la position dans `users/{uid}/playbackProgress/{ratingKey}` et sauvegarde à la fermeture.\n- Marquage de la lecture comme terminée lorsque la vidéo arrive à sa fin.
+### Lecteur vidéo Plex
+- Reprise de lecture : si une progression existe, le lecteur propose de continuer à la position sauvegardée ou de recommencer depuis le début.
+- Enregistrement périodique de la position dans `users/{uid}/playbackProgress/{ratingKey}` et sauvegarde à la fermeture.
+- Marquage de la lecture comme terminée lorsque la vidéo arrive à sa fin.
 - Lecteur intégré dans l'application, avec retour au catalogue et fermeture.
 - Commandes personnalisées : lecture / pause, avance de 10 secondes, retour de 10 secondes.
 - Barre de progression et affichage du temps écoulé / de la durée.
@@ -42,7 +45,11 @@ Site : https://ai-free-movies.onrender.com/
 
 Les sélecteurs de langue audio, de sous-titres et de qualité vidéo ne sont pas encore des commandes fonctionnelles du lecteur.
 
-### Apparence saisonnière\n- Habillage spécial Noël en décembre avec guirlandes, lumières festives, décorations et animations légères.\n- Bouton Lecture rouge premium avec mise en valeur au survol.\n\n### Recherche d'images et métadonnées
+### Apparence saisonnière
+- Habillage spécial Noël en décembre avec guirlandes, lumières festives, décorations et animations légères.
+- Bouton Lecture rouge premium avec mise en valeur au survol.
+
+### Recherche d'images et métadonnées
 - Recherche des affiches et arrière-plans à partir du titre et de l'année via TMDB.
 - Récupération des informations de distribution et des profils d'acteurs via TMDB lorsque disponibles.
 - Secours TVmaze pour certaines affiches de séries.
@@ -55,7 +62,15 @@ Les sélecteurs de langue audio, de sous-titres et de qualité vidéo ne sont pa
 Texte d'attribution :
 > This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-### Profil utilisateur\n- Écran « Gérer le profil » accessible depuis le menu du profil.\n- Modification du nom affiché et de la biographie.\n- Import d'une photo de profil, redimensionnée et compressée dans le navigateur avant sauvegarde.\n- Sauvegarde des informations du profil dans `users/{uid}` dans Firestore et mise à jour du nom dans Firebase Authentication.\n- L'adresse e-mail reste liée au compte et n'est pas modifiable depuis cet écran.\n- La photo est stockée dans Firestore ; Firebase Storage n'est pas nécessaire pour cette fonction.\n\n### Distribution et profils
+### Profil utilisateur
+- Écran « Gérer le profil » accessible depuis le menu du profil.
+- Modification du nom affiché et de la biographie.
+- Import d'une photo de profil, redimensionnée et compressée dans le navigateur avant sauvegarde.
+- Sauvegarde des informations du profil dans `users/{uid}` dans Firestore et mise à jour du nom dans Firebase Authentication.
+- L'adresse e-mail reste liée au compte et n'est pas modifiable depuis cet écran.
+- La photo est stockée dans Firestore ; Firebase Storage n'est pas nécessaire pour cette fonction.
+
+### Distribution et profils
 - Section Distribution sur les fiches de films lorsque TMDB fournit les acteurs.
 - Ouverture d'un profil d'acteur avec biographie et filmographie.
 - Possibilité d'ouvrir un titre de la filmographie s'il existe dans la bibliothèque Plex.
@@ -96,7 +111,12 @@ Texte d'attribution :
 - Amélioration du chargement des affiches avec cache et chargement différé.
 - Ajout de sources de secours pour certaines images lorsque TMDB ne fournit pas de résultat.
 - Ajout de l'attribution TMDB dans l'interface.
-- Menu « Gérer le profil » avec modification du nom, de la biographie et de la photo de profil.\n- Chargement et sauvegarde du profil dans Firebase Authentication et Cloud Firestore (photo compressée côté navigateur, sans Firebase Storage).\n- Reprise de lecture Plex : proposition de continuer à la dernière position sauvegardée ou de recommencer depuis le début.\n- Sauvegarde périodique de la progression de lecture dans Firestore et sauvegarde à la fermeture du lecteur.\n- Style saisonnier spécial Noël : décorations festives, guirlandes lumineuses et effets visuels adaptés.\n- Bouton Lecture rouge premium avec effets visuels.
+- Menu « Gérer le profil » avec modification du nom, de la biographie et de la photo de profil.
+- Chargement et sauvegarde du profil dans Firebase Authentication et Cloud Firestore (photo compressée côté navigateur, sans Firebase Storage).
+- Reprise de lecture Plex : proposition de continuer à la dernière position sauvegardée ou de recommencer depuis le début.
+- Sauvegarde périodique de la progression de lecture dans Firestore et sauvegarde à la fermeture du lecteur.
+- Style saisonnier spécial Noël : décorations festives, guirlandes lumineuses et effets visuels adaptés.
+- Bouton Lecture rouge premium avec effets visuels.
 
 ---
 
@@ -122,7 +142,8 @@ Texte d'attribution :
 - [ ] Ajouter, si Plex le permet pour le flux utilisé, un réglage de qualité vidéo.
 - [ ] Vérifier le plein écran et les commandes du lecteur sur Android, ordinateur et tablette.
 - [ ] Synchroniser Ma liste / favoris dans Firestore pour retrouver les favoris sur plusieurs appareils.
-- [ ] Ajouter un historique de visionnage consultable dans le profil.\n- [ ] Tester sur le site Render la sauvegarde et la reprise de lecture sur plusieurs films et épisodes.
+- [ ] Ajouter un historique de visionnage consultable dans le profil.
+- [ ] Tester sur le site Render la sauvegarde et la reprise de lecture sur plusieurs films et épisodes.
 - [ ] Remplacer les éventuels contenus de démonstration restants par les contenus réels du catalogue.
 - [ ] Alimenter les directs sportifs avec des sources autorisées et fiables.
 - [ ] Vérifier les traductions Français / English sur toutes les pages.
