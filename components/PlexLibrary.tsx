@@ -151,7 +151,7 @@ function PlexArtwork({ path, title, year, mediaType, priority = false, artwork =
   );
 }
 
-export default function PlexLibrary({ kind, layout = "grid", search = "" }: { kind: "movies" | "series" | "sports" | "all" | "favorites"; layout?: "grid" | "home" | "row" | "genres" | "hero"; search?: string }) {
+export default function PlexLibrary({ kind, layout = "grid", search = "", sport = "" }: { kind: "movies" | "series" | "sports" | "all" | "favorites"; layout?: "grid" | "home" | "row" | "genres" | "hero"; search?: string; sport?: string }) {
   const [items, setItems] = useState<PlexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -250,7 +250,16 @@ export default function PlexLibrary({ kind, layout = "grid", search = "" }: { ki
   const isFavorites = kind === "favorites";
   const normalizedSearch = search.trim().toLocaleLowerCase("fr");
   const favoriteItems = isFavorites ? items.filter(item => favoriteIds.includes(item.ratingKey)) : items;
-  const visibleItems = favoriteItems.filter(item => !normalizedSearch || [item.title, item.originalTitle, item.year, item.summary, ...(item.genres || [])].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(normalizedSearch));
+  const sportTerms: Record<string, RegExp> = {
+    "Football": /football|soccer|fifa|uefa|premier league|champions league|world cup|ligue 1/i,
+    "Formule 1": /formula 1|formula one|f1|grand prix|motorsport|racing|course automobile/i,
+    "MMA": /mma|ufc|bellator|one championship|mixed martial|combat|boxing|boxe/i,
+  };
+  const sportItems = isSports && sport ? favoriteItems.filter(item => {
+    const haystack = [item.title, item.originalTitle, item.summary, item.library, ...(item.genres || [])].filter(Boolean).join(" ");
+    return (sportTerms[sport] || new RegExp(sport, "i")).test(haystack);
+  }) : favoriteItems;
+  const visibleItems = sportItems.filter(item => !normalizedSearch || [item.title, item.originalTitle, item.year, item.summary, ...(item.genres || [])].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(normalizedSearch));
 
   async function loadLibrary(force = false) {
     setLoading(true);
