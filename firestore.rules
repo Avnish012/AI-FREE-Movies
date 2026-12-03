@@ -28,6 +28,21 @@ service cloud.firestore {
         && request.resource.data.photoData is string
         && request.resource.data.photoData.size() <= 450000;
       allow delete: if false;
+
+      match /playbackProgress/{ratingKey} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(["ratingKey", "title", "position", "duration", "completed", "updatedAt"])
+          && request.resource.data.ratingKey == ratingKey
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 300
+          && request.resource.data.position is number
+          && request.resource.data.position >= 0
+          && request.resource.data.duration is number
+          && request.resource.data.duration >= 0
+          && request.resource.data.completed is bool;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     match /integrations/{integrationId} {
