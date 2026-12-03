@@ -128,6 +128,21 @@ export default function Home() {
   const [interfaceLanguage, setInterfaceLanguage] = useState<"Français" | "English">("Français");
   const isEnglish = interfaceLanguage === "English";
   const ui = (fr: string, en: string) => isEnglish ? en : fr;
+
+  // Active la décoration de Noël uniquement pendant la période des fêtes
+  // selon le calendrier local de Maurice.
+  useEffect(() => {
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone: "Indian/Mauritius",
+      month: "numeric",
+      day: "numeric",
+    }).formatToParts(new Date());
+    const month = Number(parts.find(part => part.type === "month")?.value || 0);
+    const day = Number(parts.find(part => part.type === "day")?.value || 0);
+    const christmasSeason = month === 12 || (month === 1 && day <= 2);
+    document.documentElement.classList.toggle("holiday-season", christmasSeason);
+    return () => document.documentElement.classList.remove("holiday-season");
+  }, []);
   const [subtitlesEnabled, setSubtitlesEnabled] = useState(true);
   const [autoplayEnabled, setAutoplayEnabled] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
