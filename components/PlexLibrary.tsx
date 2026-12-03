@@ -287,7 +287,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
               void video.play().catch(() => setPlayerError("Appuie sur Lecture pour démarrer la vidéo."));
             }
           });
-          hls.on(Hls.Events.ERROR, (_event, data) => {
+          hls.on(Hls.Events.ERROR, async (_event, data) => {
             if (!data.fatal || disposed) return;
             setPlayerLoading(false);
             if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
@@ -306,6 +306,23 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                 const parsed = JSON.parse(serverMessage);
                 if (typeof parsed.error === "string") serverMessage = parsed.error;
               } catch {}
+              // HLS.js ne transmet pas toujours le corps de la réponse HTTP.
+              // Relire notre endpoint pour afficher le vrai message JSON renvoyé par l'API.
+              if (!serverMessage.trim() && status >= 400) {
+                try {
+                  const diagnostic = await fetch(source, { cache: "no-store", credentials: "same-origin" });
+                  const raw = await diagnostic.text();
+                  try {
+                    const parsed = JSON.parse(raw);
+                    serverMessage = String(parsed.error || parsed.message || raw);
+                  } catch {
+                    serverMessage = raw;
+                  }
+                } catch {
+                  serverMessage = "";
+                }
+              }
+              if (disposed) return;
               const requestUrl = String(data.response?.url || "");
               const endpoint = requestUrl.includes("/api/plex/stream") ? "route de lecture du site" : "serveur Plex";
               const detail = serverMessage.trim() || String(data.reason || data.details || data.type || "erreur réseau");
