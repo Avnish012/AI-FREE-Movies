@@ -211,7 +211,6 @@ const styles: Record<string, React.CSSProperties> = {
   primary: { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: 0, borderRadius: 7, padding: "10px 14px", background: "#e50925", color: "#fff", fontWeight: 700, cursor: "pointer" },
   secondary: { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid #ffffff25", borderRadius: 7, padding: "10px 13px", background: "#ffffff09", color: "#e0e4eb", cursor: "pointer" },
   success: { padding: 12, borderRadius: 7, background: "#123524", color: "#9ce6ba", fontSize: 12 },
-  error: { padding: 12, borderRadius: 7, background: "#421b25", color: "#ffabb6", fontSize: 12, overflowWrap: "anywhere" },
   form: { display: "flex", flexDirection: "column", gap: 14, padding: 18, margin: "16px 0 22px", border: "1px solid #e5092555", borderRadius: 10, background: "#0b1019" },
   formHead: { display: "flex", justifyContent: "space-between", alignItems: "center" },
   close: { border: 0, background: "transparent", color: "#bfc5d0", cursor: "pointer" },
