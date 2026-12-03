@@ -534,3 +534,16 @@
  .search-results-page{padding:88px 4% 35px}
  .search-results-heading{margin-bottom:20px}
 }
+
+
+/* Expo: cartes des diffusions sportives configurées par l'administrateur */
+.expo-live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px;margin:18px 0 34px}
+.expo-live-card{overflow:hidden;border:1px solid #ffffff18;border-radius:14px;background:#111722;box-shadow:0 12px 32px #0004}
+.expo-live-art{display:block;width:100%;height:175px;object-fit:cover;background:#1b2432}
+.expo-live-art-empty{display:grid;place-items:center;color:#f2a0a8;font-weight:900;letter-spacing:3px;background:linear-gradient(135deg,#252b3c,#10141e)}
+.expo-live-card-body{padding:17px}
+.expo-live-card-body h2{margin:12px 0 7px;font-size:19px;color:#fff}
+.expo-live-card-body p{margin:0 0 15px;color:#aeb7c7;font-size:12px;line-height:1.7}
+.expo-watch-link{display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border-radius:7px;background:#e50925;color:#fff;text-decoration:none;font-size:12px;font-weight:800}
+.expo-watch-link:hover{background:#bd0820}
+@media(max-width:600px){.expo-live-grid{grid-template-columns:1fr}.expo-live-art{height:155px}}
