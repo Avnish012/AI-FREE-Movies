@@ -755,12 +755,12 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       {playerError && !playingKey && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e45b7055", borderRadius: 8, background: "#e5092510", color: "#ffb2bd", fontSize: 12 }}>{playerError}</div>}
       {playingKey && (
         <div onClick={() => { setPlayingKey(null); setPlayerError(""); }} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.97)" }}>
-          <section ref={playerContainerRef} onClick={event => event.stopPropagation()} style={{ position: "relative", width: "min(1280px,100%)", background: "#05070b", border: "1px solid #ffffff20", borderRadius: isFullscreen ? 0 : 12, overflow: "hidden", boxShadow: "0 24px 90px #000", display: "flex", flexDirection: "column", height: isFullscreen ? "100dvh" : "auto" }}>
+          <section ref={playerContainerRef} onClick={event => event.stopPropagation()} style={{ position: "relative", width: isFullscreen ? "100vw" : "min(1280px,100%)", maxWidth: isFullscreen ? "100vw" : "100%", height: isFullscreen ? "100dvh" : "auto", maxHeight: isFullscreen ? "100dvh" : "none", background: "#05070b", border: isFullscreen ? 0 : "1px solid #ffffff20", borderRadius: isFullscreen ? 0 : 12, overflow: "hidden", boxShadow: isFullscreen ? "none" : "0 24px 90px #000", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 14px", color: "#fff", background: "linear-gradient(180deg,#10151f,#080b12)" }}>
               <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
               <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Retourner au catalogue" title="Retour au catalogue" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff", cursor: "pointer" }}><X size={19}/></button>
             </div>
-            <div style={{ position: "relative", background: "#000", flex: isFullscreen ? 1 : "0 1 auto", minHeight: 0 }}>
+            <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", background: "#000", flex: isFullscreen ? "1 1 0%" : "0 1 auto", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
               <video ref={videoRef} key={playingKey} autoPlay playsInline preload="metadata"
                 onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)}
                 onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
@@ -768,7 +768,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                 onVolumeChange={event => { setVolume(event.currentTarget.volume); setIsMuted(event.currentTarget.muted); }}
                 onLoadedMetadata={event => setVideoDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
                 onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }}
-                style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxHeight: isFullscreen ? "none" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", background: "#000" }} />
+                style={{ display: "block", width: "100%", height: isFullscreen ? "100%" : "auto", maxWidth: "100%", maxHeight: isFullscreen ? "100%" : "78dvh", aspectRatio: isFullscreen ? "auto" : "16 / 9", objectFit: "contain", background: "#000", flex: "0 1 auto" }} />
               {playerLoading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#fff", background: "#0008", fontSize: 13 }}>Connexion sécurisée à Plex…</div>}
               {playerError && <div style={{ position: "absolute", left: 12, right: 12, top: 12, padding: 12, borderRadius: 8, color: "#ffb2bd", background: "#300b13ed", fontSize: 12 }}>{playerError}</div>}
             </div>
