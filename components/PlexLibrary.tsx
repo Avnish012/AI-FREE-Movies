@@ -300,7 +300,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
     }
     void loadTracks();
     return () => { cancelled = true; };
-  }, [playingKey, playbackToken, selectedAudioTrack, selectedSubtitleTrack]);
+  }, [playingKey, playbackToken]);
 
   useEffect(() => {
     if (!playingKey || !videoRef.current) return;
@@ -415,7 +415,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
       video.removeAttribute("src");
       video.load();
     };
-  }, [playingKey, playbackToken]);
+  }, [playingKey, playbackToken, selectedAudioTrack, selectedSubtitleTrack]);
 
   function toggleVideoPlayback() {
     const video = videoRef.current;
