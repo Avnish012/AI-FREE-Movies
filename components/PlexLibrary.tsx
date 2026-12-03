@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const artworkCache = new Map<string, string>();
 const artworkRequests = new Map<string, Promise<string | null>>();
@@ -162,6 +162,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [playingTitle, setPlayingTitle] = useState("");
   const [playerError, setPlayerError] = useState("");
   const [playerLoading, setPlayerLoading] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem("ai-free-movies-favorites") || "[]"); if (Array.isArray(saved)) setFavoriteIds(saved.filter((id): id is string => typeof id === "string")); } catch { setFavoriteIds([]); }
@@ -249,6 +250,67 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
     void loadSeasons();
     return () => { cancelled = true; };
   }, [selected?.ratingKey, selected?.type]);
+  useEffect(() => {
+    if (!playingKey || !videoRef.current) return;
+    const video = videoRef.current;
+    let disposed = false;
+    let hls: import("hls.js").default | null = null;
+    setPlayerError("");
+    setPlayerLoading(true);
+    const source = "/api/plex/stream?ratingKey=" + encodeURIComponent(playingKey);
+    void (async () => {
+      try {
+        const HlsModule = await import("hls.js");
+        if (disposed) return;
+        const Hls = HlsModule.default;
+        if (Hls.isSupported()) {
+          hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 30 });
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MEDIA_ATTACHED, () => {
+            if (!disposed) hls?.loadSource(source);
+          });
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (!disposed) {
+              setPlayerLoading(false);
+              void video.play().catch(() => setPlayerError("Appuie sur Lecture pour démarrer la vidéo."));
+            }
+          });
+          hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (!data.fatal || disposed) return;
+            setPlayerLoading(false);
+            setPlayerError(data.type === Hls.ErrorTypes.NETWORK_ERROR
+              ? "Connexion au flux Plex interrompue. Vérifie l'accès distant au serveur."
+              : "Plex a envoyé un format vidéo que le lecteur ne peut pas décoder. Vérifie le transcodage sur le serveur.");
+            hls?.destroy();
+            hls = null;
+          });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = source;
+          video.onloadedmetadata = () => setPlayerLoading(false);
+          video.onerror = () => {
+            setPlayerLoading(false);
+            setPlayerError("Le flux HLS Plex n'a pas pu être lu. Vérifie l'accès distant et le transcodage.");
+          };
+        } else {
+          setPlayerLoading(false);
+          setPlayerError("Ce navigateur ne prend pas en charge la lecture HLS.");
+        }
+      } catch {
+        if (!disposed) {
+          setPlayerLoading(false);
+          setPlayerError("Impossible de charger le lecteur HLS. Recharge la page et réessaie.");
+        }
+      }
+    })();
+    return () => {
+      disposed = true;
+      if (hls) hls.destroy();
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [playingKey]);
+
   async function startPlayback(ratingKey: string, title: string) {
     setPlayerError("");
     setPlayerLoading(true);
@@ -597,7 +659,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
               <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
               <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Fermer le lecteur" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff" }}><X size={19}/></button>
             </div>
-            <video key={playingKey} controls autoPlay playsInline preload="metadata" src={"/api/plex/stream?ratingKey=" + encodeURIComponent(playingKey)} onError={() => setPlayerError("La vidéo ne peut pas être lue dans ce navigateur. Le format du fichier peut nécessiter un transcodage Plex.")} style={{ display: "block", width: "100%", maxHeight: "78dvh", background: "#000" }} />
+            <video ref={videoRef} key={playingKey} controls autoPlay playsInline preload="metadata" onError={() => { setPlayerLoading(false); setPlayerError("La vidéo ne peut pas être lue. Vérifie la connexion au serveur Plex et le transcodage."); }} style={{ display: "block", width: "100%", maxHeight: "78dvh", background: "#000" }} />
             {playerLoading && <p style={{ margin: 0, padding: "12px 16px", color: "#d9dfea", fontSize: 12 }}>Connexion sécurisée à Plex…</p>}{playerError && <p style={{ margin: 0, padding: "12px 16px", color: "#ffb2bd", fontSize: 12 }}>{playerError}</p>}
           </section>
         </div>
