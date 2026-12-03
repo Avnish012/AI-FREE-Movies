@@ -723,3 +723,40 @@
 @media(prefers-reduced-motion:reduce){
   .holiday-season .navbar::after{animation:none}
 }
+
+
+/* Bouton lecture des affiches : finition premium */
+.plex-card-play{
+  position:absolute;left:50%;top:50%;z-index:2;
+  width:66px;height:66px;display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:50%;
+  color:#fff;
+  background:linear-gradient(145deg,rgba(238,55,78,.97),rgba(119,8,29,.98));
+  box-shadow:0 9px 28px rgba(0,0,0,.52),inset 0 1px 1px rgba(255,255,255,.38),0 0 0 7px rgba(255,255,255,.10),0 0 28px rgba(224,25,55,.30);
+  transform:translate(-50%,-50%) scale(.94);
+  opacity:0;
+  transition:opacity .22s ease,transform .25s ease,box-shadow .25s ease;
+  pointer-events:none;
+}
+.plex-card-play svg{filter:drop-shadow(0 1px 2px #47000d);margin-left:3px}
+.plex-horizontal-row>button:hover .plex-card-play,
+.plex-horizontal-row>button:focus-visible .plex-card-play,
+.grid button:hover .plex-card-play,
+.grid button:focus-visible .plex-card-play{
+  opacity:1;transform:translate(-50%,-50%) scale(1);
+  box-shadow:0 11px 32px rgba(0,0,0,.58),inset 0 1px 1px rgba(255,255,255,.42),0 0 0 8px rgba(255,255,255,.13),0 0 34px rgba(224,25,55,.42);
+}
+.plex-card-art::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,transparent 52%,rgba(3,5,9,.22));
+  opacity:0;transition:opacity .22s ease;
+}
+.plex-horizontal-row>button:hover .plex-card-art::after,
+.plex-horizontal-row>button:focus-visible .plex-card-art::after{opacity:1}
+@media(max-width:760px){
+  .plex-card-play{width:56px;height:56px;opacity:.96;transform:translate(-50%,-50%) scale(.96)}
+}
+@media(prefers-reduced-motion:reduce){
+  .plex-card-play,.plex-card-art::after{transition:none}
+}
