@@ -290,9 +290,16 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
           hls.on(Hls.Events.ERROR, (_event, data) => {
             if (!data.fatal || disposed) return;
             setPlayerLoading(false);
-            setPlayerError(data.type === Hls.ErrorTypes.NETWORK_ERROR
-              ? "Connexion au flux Plex interrompue. Vérifie l'accès distant au serveur."
-              : "Plex a envoyé un format vidéo que le lecteur ne peut pas décoder. Vérifie le transcodage sur le serveur.");
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              const status = Number(data.response?.code || 0);
+              const detail = String(data.details || data.type || "erreur réseau");
+              setPlayerError(status > 0
+                ? `Erreur du flux Plex (HTTP ${status}). Détail : ${detail}.`
+                : `Le flux Plex est inaccessible. Détail : ${detail}. Vérifie que le serveur Plex est joignable depuis Render.`);
+            } else {
+              const detail = String(data.details || data.type || "format inconnu");
+              setPlayerError(`Le lecteur ne peut pas décoder le flux Plex. Détail : ${detail}. Vérifie le transcodage sur le serveur.`);
+            }
             hls?.destroy();
             hls = null;
           });
