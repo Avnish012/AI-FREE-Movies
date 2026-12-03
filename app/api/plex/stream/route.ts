@@ -169,6 +169,22 @@ export async function GET(request: NextRequest) {
     transcodeUrl.searchParams.set("subtitleSize", "100");
     const audioStreamID = request.nextUrl.searchParams.get("audioStreamID") || "";
     const subtitleStreamID = request.nextUrl.searchParams.get("subtitleStreamID") || "";
+    const quality = request.nextUrl.searchParams.get("quality") || "auto";
+    const qualityProfiles: Record<string, { resolution: string; bitrate: string }> = {
+      "2160p": { resolution: "3840x2160", bitrate: "40000" },
+      "1080p": { resolution: "1920x1080", bitrate: "12000" },
+      "720p": { resolution: "1280x720", bitrate: "6000" },
+      "480p": { resolution: "854x480", bitrate: "3000" },
+    };
+    if (quality !== "auto" && !qualityProfiles[quality]) {
+      return NextResponse.json({ error: "Qualité vidéo invalide." }, { status: 400 });
+    }
+    const qualityProfile = qualityProfiles[quality];
+    if (qualityProfile) {
+      transcodeUrl.searchParams.set("videoResolution", qualityProfile.resolution);
+      transcodeUrl.searchParams.set("maxVideoBitrate", qualityProfile.bitrate);
+      transcodeUrl.searchParams.set("videoQuality", "100");
+    }
     if (audioStreamID) {
       if (!/^\d+$/.test(audioStreamID)) throw new Error("Piste audio invalide.");
       transcodeUrl.searchParams.set("audioStreamID", audioStreamID);
