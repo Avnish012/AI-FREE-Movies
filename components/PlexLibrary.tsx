@@ -292,17 +292,26 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
             setPlayerLoading(false);
             if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
               const status = Number(data.response?.code || 0);
-              const body = data.response?.data;
-              let serverMessage = typeof body === "string" ? body : "";
+              const body: unknown = data.response?.data;
+              let serverMessage = "";
+              if (typeof body === "string") serverMessage = body;
+              else if (body instanceof ArrayBuffer) serverMessage = new TextDecoder().decode(body);
+              else if (ArrayBuffer.isView(body)) serverMessage = new TextDecoder().decode(body as ArrayBufferView);
+              else if (body && typeof body === "object") {
+                const candidate = body as { error?: unknown; message?: unknown };
+                serverMessage = String(candidate.error || candidate.message || "");
+              }
               if (!serverMessage && typeof data.response?.text === "string") serverMessage = data.response.text;
               try {
                 const parsed = JSON.parse(serverMessage);
                 if (typeof parsed.error === "string") serverMessage = parsed.error;
               } catch {}
-              const detail = serverMessage || String(data.reason || data.details || data.type || "erreur réseau");
+              const requestUrl = String(data.response?.url || "");
+              const endpoint = requestUrl.includes("/api/plex/stream") ? "route de lecture du site" : "serveur Plex";
+              const detail = serverMessage.trim() || String(data.reason || data.details || data.type || "erreur réseau");
               setPlayerError(status > 0
-                ? `Erreur du flux Plex (HTTP ${status}). ${detail}`
-                : `Le flux Plex est inaccessible. ${detail} Vérifie que le serveur Plex est joignable depuis Render.`);
+                ? `Erreur du flux Plex (HTTP ${status}, ${endpoint}). ${detail}`
+                : `Le flux Plex est inaccessible (${endpoint}). ${detail} Vérifie que le serveur Plex est joignable depuis Render.`);
             } else {
               const detail = String(data.details || data.type || "format inconnu");
               setPlayerError(`Le lecteur ne peut pas décoder le flux Plex. Détail : ${detail}. Vérifie le transcodage sur le serveur.`);
