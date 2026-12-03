@@ -158,6 +158,9 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [selected, setSelected] = useState<PlexItem | null>(null);
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [playNotice, setPlayNotice] = useState(false);
+  const [playingKey, setPlayingKey] = useState<string | null>(null);
+  const [playingTitle, setPlayingTitle] = useState("");
+  const [playerError, setPlayerError] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem("ai-free-movies-favorites") || "[]"); if (Array.isArray(saved)) setFavoriteIds(saved.filter((id): id is string => typeof id === "string")); } catch { setFavoriteIds([]); }
@@ -424,7 +427,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                   {selected.rating !== null && <div style={{ height: 5, marginTop: 8, borderRadius: 99, overflow: "hidden", background: "#ffffff20" }}><div style={{ width: Math.max(0, Math.min(100, selected.rating * 10)) + "%", height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#f0a23c,#ffd76a)" }} /></div>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 11, flexWrap: "wrap", marginTop: 22 }}>
-                  <button type="button" onClick={() => { setPlayNotice(true); }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "linear-gradient(135deg,#f2a0a8,#df6675)", color: "#241116", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> Lire</button>
+                  <button type="button" onClick={() => { if (selected.type === "show") { setPlayNotice(true); } else { setPlayerError(""); setPlayingTitle(selected.title); setPlayingKey(selected.ratingKey); } }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, minWidth: 155, height: 48, padding: "0 23px", border: 0, borderRadius: 7, background: "linear-gradient(135deg,#f2a0a8,#df6675)", color: "#241116", fontSize: 14, fontWeight: 800, boxShadow: "0 6px 22px #0006" }}><Play size={19} fill="currentColor" /> {selected.type === "show" ? "Choisir un épisode" : "Lire"}</button>
                   <button type="button" onClick={() => setSelected(null)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 9, height: 48, padding: "0 20px", border: "1px solid #ffffff55", borderRadius: 7, background: "#ffffff17", color: "#fff", fontSize: 13, fontWeight: 700, backdropFilter: "blur(8px)" }}><Info size={17} /> Fermer les détails</button>
                 </div>
               </div>
@@ -460,7 +463,7 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                         </div>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                            <strong style={{ fontSize: 13, color: "#fff" }}>{episode.index}. {episode.title}</strong>
+                            <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}><button type="button" title={"Lire " + episode.title} onClick={() => { setPlayerError(""); setPlayingTitle(selected.title + " · " + episode.title); setPlayingKey(episode.ratingKey); }} style={{ width: 34, height: 34, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: "50%", background: "#e50925", color: "#fff", cursor: "pointer" }}><Play size={15} fill="currentColor" /></button><strong style={{ fontSize: 13, color: "#fff" }}>{episode.index}. {episode.title}</strong></div>
                             <span style={{ color: "#9da8ba", fontSize: 10 }}>{formatDuration(episode.duration) || "Durée inconnue"}</span>
                           </div>
                           <p style={{ margin: "7px 0 0", color: "#b8c0ce", fontSize: 11, lineHeight: 1.6 }}>{episode.summary || "Aucun résumé disponible pour cet épisode."}</p>
@@ -561,7 +564,19 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                   </> : null}
               </div>
             )}
-            {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>La lecture directe Plex sera activée dans la prochaine étape du lecteur vidéo.</div>}
+            {playNotice && <div style={{ margin: "0 clamp(20px,5vw,58px) 24px", padding: "12px 15px", border: "1px solid #e5ad4b55", borderRadius: 8, background: "#e5ad4b12", color: "#f4d49b", fontSize: 12 }}>Cette fiche correspond à une série. Choisis un épisode dans la liste ci-dessus pour lancer la vidéo.</div>}
+      {playingKey && (
+        <div onClick={() => { setPlayingKey(null); setPlayerError(""); }} style={{ position: "fixed", inset: 0, zIndex: 12000, display: "grid", placeItems: "center", padding: 12, background: "rgba(0,0,0,.96)" }}>
+          <section onClick={event => event.stopPropagation()} style={{ position: "relative", width: "min(1200px,100%)", background: "#080b12", border: "1px solid #ffffff25", borderRadius: 12, overflow: "hidden", boxShadow: "0 24px 90px #000" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px", color: "#fff" }}>
+              <strong style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>{playingTitle}</strong>
+              <button type="button" onClick={() => { setPlayingKey(null); setPlayerError(""); }} aria-label="Fermer le lecteur" style={{ flex: "0 0 38px", width: 38, height: 38, display: "grid", placeItems: "center", border: "1px solid #ffffff35", borderRadius: "50%", background: "#ffffff12", color: "#fff" }}><X size={19}/></button>
+            </div>
+            <video key={playingKey} controls autoPlay playsInline preload="metadata" src={"/api/plex/stream?ratingKey=" + encodeURIComponent(playingKey)} onError={() => setPlayerError("La vidéo ne peut pas être lue dans ce navigateur. Le format du fichier peut nécessiter un transcodage Plex.")} style={{ display: "block", width: "100%", maxHeight: "78dvh", background: "#000" }} />
+            {playerError && <p style={{ margin: 0, padding: "12px 16px", color: "#ffb2bd", fontSize: 12 }}>{playerError}</p>}
+          </section>
+        </div>
+      )}
             <style>{`.plex-detail-modal,.plex-actor-profile{scrollbar-width:none!important;-ms-overflow-style:none!important}.plex-detail-modal::-webkit-scrollbar,.plex-actor-profile::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}@media(max-width:640px){.plex-detail-grid{grid-template-columns:1fr!important}}`}</style>
           </section>
         </div>
