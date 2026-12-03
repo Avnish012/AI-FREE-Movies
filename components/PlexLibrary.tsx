@@ -57,7 +57,7 @@ async function getArtwork(path: string, token: string): Promise<string | null> {
 }
 
 import { auth } from "@/lib/firebase";
-import { Film, Tv, RefreshCw, X, Play, Pause, Info, ChevronLeft, ChevronRight, Heart, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward } from "lucide-react";
+import { Film, Tv, RefreshCw, X, Play, Pause, Info, ChevronLeft, ChevronRight, Heart, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward, Captions, Languages } from "lucide-react";
 
 type PlexItem = {
   ratingKey: string;
@@ -160,6 +160,11 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
   const [playNotice, setPlayNotice] = useState(false);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [playbackToken, setPlaybackToken] = useState("");
+  const [audioTracks, setAudioTracks] = useState<Array<{ id: string; label: string }>>([]);
+  const [subtitleTracks, setSubtitleTracks] = useState<Array<{ id: string; label: string }>>([]);
+  const [selectedAudioTrack, setSelectedAudioTrack] = useState("auto");
+  const [selectedSubtitleTrack, setSelectedSubtitleTrack] = useState("auto");
+  const [tracksLoading, setTracksLoading] = useState(false);
   const [playingTitle, setPlayingTitle] = useState("");
   const [playerError, setPlayerError] = useState("");
   const [playerLoading, setPlayerLoading] = useState(false);
@@ -264,13 +269,50 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
     return () => { cancelled = true; };
   }, [selected?.ratingKey, selected?.type]);
   useEffect(() => {
+    let cancelled = false;
+    async function loadTracks() {
+      if (!playingKey || !playbackToken) return;
+      setTracksLoading(true);
+      setAudioTracks([]);
+      setSubtitleTracks([]);
+      setSelectedAudioTrack("auto");
+      setSelectedSubtitleTrack("auto");
+      try {
+        const response = await fetch("/api/plex/stream?tracks=" + encodeURIComponent(playingKey), {
+          headers: { Authorization: "Bearer " + playbackToken },
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Pistes audio et sous-titres indisponibles.");
+        if (!cancelled) {
+          setAudioTracks(Array.isArray(data.audio) ? data.audio : []);
+          setSubtitleTracks(Array.isArray(data.subtitles) ? data.subtitles : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setAudioTracks([]);
+          setSubtitleTracks([]);
+        }
+      } finally {
+        if (!cancelled) setTracksLoading(false);
+      }
+    }
+    void loadTracks();
+    return () => { cancelled = true; };
+  }, [playingKey, playbackToken, selectedAudioTrack, selectedSubtitleTrack]);
+
+  useEffect(() => {
     if (!playingKey || !videoRef.current) return;
     const video = videoRef.current;
     let disposed = false;
     let hls: import("hls.js").default | null = null;
     setPlayerError("");
     setPlayerLoading(true);
-    const source = "/api/plex/stream?ratingKey=" + encodeURIComponent(playingKey);
+    const sourceParams = new URLSearchParams({ ratingKey: playingKey });
+    if (selectedAudioTrack !== "auto") sourceParams.set("audioStreamID", selectedAudioTrack);
+    if (selectedSubtitleTrack !== "auto") sourceParams.set("subtitleStreamID", selectedSubtitleTrack);
+    const source = "/api/plex/stream?" + sourceParams.toString();
     void (async () => {
       try {
         const HlsModule = await import("hls.js");
@@ -781,7 +823,22 @@ export default function PlexLibrary({ kind, layout = "grid", search = "", sport 
                   <button type="button" onClick={() => seekVideo(currentTime + 10)} aria-label="Avancer de 10 secondes" title="+10 secondes" style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}><SkipForward size={19}/></button>
                   <span style={{ color: "#c4cad5", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>{formatPlayerTime(currentTime)} / {formatPlayerTime(videoDuration)}</span>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
+                  <label title="Langue audio" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#c4cad5", fontSize: 11 }}>
+                    <Languages size={17}/>
+                    <select aria-label="Langue audio" value={selectedAudioTrack} onChange={event => setSelectedAudioTrack(event.target.value)} disabled={tracksLoading || audioTracks.length === 0} style={{ maxWidth: 118, padding: "6px 5px", border: "1px solid #ffffff30", borderRadius: 6, background: "#151c28", color: "#fff", fontSize: 11 }}>
+                      <option value="auto">Audio auto</option>
+                      {audioTracks.map(track => <option key={track.id} value={track.id}>{track.label}</option>)}
+                    </select>
+                  </label>
+                  <label title="Sous-titres" style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#c4cad5", fontSize: 11 }}>
+                    <Captions size={17}/>
+                    <select aria-label="Sous-titres" value={selectedSubtitleTrack} onChange={event => setSelectedSubtitleTrack(event.target.value)} disabled={tracksLoading} style={{ maxWidth: 128, padding: "6px 5px", border: "1px solid #ffffff30", borderRadius: 6, background: "#151c28", color: "#fff", fontSize: 11 }}>
+                      <option value="auto">Sous-titres auto</option>
+                      <option value="0">Désactivés</option>
+                      {subtitleTracks.map(track => <option key={track.id} value={track.id}>{track.label}</option>)}
+                    </select>
+                  </label>
                   <button type="button" onClick={() => { const next = !isMuted; setIsMuted(next); if (videoRef.current) videoRef.current.muted = next; }} aria-label={isMuted ? "Activer le son" : "Couper le son"} title={isMuted ? "Activer le son" : "Couper le son"} style={{ width: 34, height: 34, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isMuted || volume === 0 ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>
                   <input aria-label="Volume" type="range" min={0} max={1} step={0.05} value={isMuted ? 0 : volume} onChange={event => changeVolume(Number(event.target.value))} style={{ width: 86, accentColor: "#e50925", cursor: "pointer" }}/>
                   <button type="button" onClick={() => { void togglePlayerFullscreen(); }} aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"} title={isFullscreen ? "Quitter le plein écran" : "Plein écran"} style={{ width: 36, height: 36, display: "grid", placeItems: "center", border: 0, background: "transparent", color: "#fff", cursor: "pointer" }}>{isFullscreen ? <Minimize size={19}/> : <Maximize size={19}/>}</button>
