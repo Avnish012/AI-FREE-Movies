@@ -140,10 +140,10 @@ export async function GET(request: NextRequest) {
       else series.push(...normalized);
     }
 
-    const sports = [...movies, ...series].filter((item: any) =>
-      (item.genres || []).some((genre: string) => /sport|football|soccer|formula|racing|mma|boxing|basketball/i.test(genre)) ||
-      /sport|football|formula|mma/i.test(item.library || "")
-    );
+    const sports = [...movies, ...series].filter((item: any) => {
+      const text = [item.title, item.originalTitle, item.summary, item.library, ...(item.genres || [])].filter(Boolean).join(" ");
+      return /sport|football|soccer|fifa|uefa|premier league|champions league|world cup|formula\s?1|formula one|f1|grand prix|motorsport|racing|mma|ufc|bellator|one championship|mixed martial|boxing|boxe/i.test(text);
+    });
     return NextResponse.json({ connected: true, serverName: sectionsData.MediaContainer?.friendlyName || "Plex", movies, series, sports });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Chargement de la bibliothèque Plex impossible." }, { status: 400 });
